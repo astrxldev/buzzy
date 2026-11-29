@@ -121,12 +121,18 @@ export default async function DonationForm({
     "use server";
     if (manual) {
       if (!(await adminCheck())) throw new Error("Unauthorized");
+    }
+    if (data.getAll("type").length > 1) {
+      return {
+        error: { where: "type", what: "เลือกวิธีการชำระเงินได้เพียงรายการเดียว" },
+      };
+    }
+    if (manual) {
       data.set("type", "manual");
-    } else if (data.get("type") === "manual") {
-      throw new Error("Unauthorized");
     }
     const { $, error } = formParse(Schema, data);
     if (error) return { error };
+    if (!manual && $.type === "manual") throw new Error("Unauthorized");
 
     let preparedSound: DonationSound | null;
     try {
