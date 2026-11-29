@@ -144,7 +144,7 @@ export function FormProvider({
       setStorageLock(null);
       return;
     }
-    setValues(stored.values || {});
+    setValues((prev) => ({ ...prev, ...stored.values }));
     setStorageLock(null);
   }, [id]);
 
@@ -206,8 +206,11 @@ export function FormProvider({
               fieldErrors[e.where] = e.what;
             }
             setErrors(fieldErrors);
+            if (error.length)
+              toast.error([...new Set(error.map((e) => e.what))].join("\n"));
           } else if (error) {
             setErrors({ [error.where]: error.what });
+            toast.error(error.what);
           }
         } else {
           setErrors({});
@@ -513,14 +516,15 @@ export function FormTab({
   children: React.ReactNode;
 }) {
   const { values, setValue } = useFormContext();
-  const active = (values[name] as string | undefined) ?? tabs[0]?.value;
+  const value = values[name];
+  const defaultValue = tabs[0]?.value;
+  const active = (value as string | undefined) ?? defaultValue;
 
   React.useEffect(() => {
-    if (values[name] === undefined && tabs[0]) {
-      setValue(name, tabs[0].value);
+    if (value === undefined && defaultValue !== undefined) {
+      setValue(name, defaultValue);
     }
-    // biome-ignore lint/correctness/useExhaustiveDependencies: only run on mount to seed default
-  }, []);
+  }, [value, defaultValue, name, setValue]);
 
   return (
     <div className="flex flex-col gap-2">

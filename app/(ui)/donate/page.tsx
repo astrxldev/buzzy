@@ -86,7 +86,7 @@ const Schema = z
       "type",
       [
         z.object({
-          type: z.literal("tmn").optional(),
+          type: z.literal("tmn"),
           link: z.httpUrl("ใส่ลิ้งค์อั่งเปา TrueMoney ก่อน"),
         }),
         z.object({
