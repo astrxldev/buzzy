@@ -16,7 +16,13 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { DataTable } from "@/components/tantable";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Button } from "@/components/ui/button";
@@ -36,6 +42,7 @@ import TruemoneyIcon from "#/assets/tmn.webp";
 import Image from "@/components/image";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toggleCheck } from "@/lib/api";
+import { ManualDonationButton } from "./manual";
 
 // directly adapted for date instead of UUID
 function colorFor(date: Date) {
@@ -325,6 +332,7 @@ function TopRow({
 export function DonateAdminPage({
   data,
   stats,
+  manualForm,
 }: {
   data: (typeof donations.$inferSelect & {
     checked: boolean | null;
@@ -334,6 +342,7 @@ export function DonateAdminPage({
     total: number;
     today: number;
   };
+  manualForm: ReactNode;
 }) {
   const [maxHeight, setMaxHeight] = useState("");
   const topRowRef = useRef<HTMLDivElement | null>(null);
@@ -344,10 +353,13 @@ export function DonateAdminPage({
 
   return (
     <div className="mx-auto flex w-full max-w-[max(1280px,90%)] flex-col">
-      <span className="flex items-center gap-1 pt-1 pb-2 text-3xl font-semibold">
-        <BitcoinIcon size={32} />
-        โดเนทเดือนนี้
-      </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pb-2">
+        <span className="flex items-center gap-1 text-3xl font-semibold">
+          <BitcoinIcon size={32} />
+          โดเนทเดือนนี้
+        </span>
+        <ManualDonationButton>{manualForm}</ManualDonationButton>
+      </div>
       <TopRow row={data[0]} ref={topRowRef} stats={stats} />
       <DataTable
         columns={columns}

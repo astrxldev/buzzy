@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { adminCheck } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { donations } from "@/lib/db/schema";
+import DonationForm from "../form";
 import { DonateAdminPage } from "./client";
 
 export default async function () {
@@ -49,7 +50,13 @@ export default async function () {
       .where(between(donations.created, startOfMonth(now), endOfMonth(now)))
       .limit(1),
   ]);
-  return <DonateAdminPage data={data} stats={stats} />;
+  return (
+    <DonateAdminPage
+      data={data}
+      stats={stats}
+      manualForm={<DonationForm manual />}
+    />
+  );
 }
 
 export const metadata: Metadata = {
