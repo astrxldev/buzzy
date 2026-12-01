@@ -69,7 +69,7 @@ describe("donation screening", () => {
       expect(new Headers(init?.headers).get("x-rapidapi-key")).toBe("test-key");
       const file = (init?.body as FormData).get("audioFile") as File;
       expect(file.type).toBe("audio/wav");
-      expect(Buffer.from(await file.arrayBuffer())).toEqual(sound.wav);
+      expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array(sound.wav));
       return response();
     });
     const screening = new DonationSoundScreening(cache, "test-key", fetcher);
