@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SoundScreeningUnavailable, providerScreeningError } from "./donation-sound-screening-error";
 
 const videoId = z.string().regex(/^[A-Za-z0-9_-]{11}$/);
 const snippet = z.object({ title: z.string(), channelTitle: z.string() });
@@ -44,14 +45,14 @@ export async function findYouTubeClaimRisk(
   apiKey: string | undefined = process.env.COPYRIGHT_YOUTUBE_API_KEY,
   fetcher: (input: string, init?: RequestInit) => Promise<Response> = fetch,
 ): Promise<string | null> {
-  if (!apiKey) throw new Error("YouTube screening is not configured");
+  if (!apiKey) throw new SoundScreeningUnavailable({ stage: "configuration", reason: "missing_copyright_youtube_api_key" });
   const signal = AbortSignal.timeout(10000);
   const search = new URL("https://www.googleapis.com/youtube/v3/search");
   search.search = new URLSearchParams({
     part: "snippet", type: "video", maxResults: "5", q: `${title} ${artist}`, key: apiKey,
   }).toString();
   const response = await fetcher(search.href, { signal, cache: "no-store" });
-  if (!response.ok) throw new Error("YouTube search unavailable");
+  if (!response.ok) throw await providerScreeningError("youtube_search", response, apiKey);
   const results = searchResponse.parse(await response.json());
   const candidates = results.items.filter((item) => matchesSong(title, artist, item.snippet));
   if (!candidates.length) return null;
@@ -61,7 +62,7 @@ export async function findYouTubeClaimRisk(
     part: "contentDetails,snippet", id: [...ids].join(","), key: apiKey,
   }).toString();
   const details = await fetcher(videos.href, { signal, cache: "no-store" });
-  if (!details.ok) throw new Error("YouTube video details unavailable");
+  if (!details.ok) throw await providerScreeningError("youtube_details", details, apiKey);
   const data = videosResponse.parse(await details.json());
   return data.items.find((item) => ids.has(item.id) &&
     matchesSong(title, artist, item.snippet) && item.contentDetails.licensedContent === true)?.id ?? null;

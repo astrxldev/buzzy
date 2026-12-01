@@ -32,7 +32,7 @@ import {
   storeDonationSound,
 } from "@/lib/donation-sound";
 import { checkSlip } from "@/lib/payment";
-import { DonationSoundScreening } from "@/lib/donation-sound-screening";
+import { DonationSoundScreening, SoundScreeningUnavailable } from "@/lib/donation-sound-screening";
 import { findYouTubeClaimRisk } from "@/lib/youtube-song-risk";
 import { youtubeCache } from "@/lib/adaptive-cache";
 import { getPostHogClient } from "@/lib/posthog-server";
@@ -166,6 +166,20 @@ export default async function DonationForm({
         }
       }
     } catch (error) {
+      if (error instanceof SoundScreeningUnavailable) {
+        const referenceId = crypto.randomUUID();
+        const properties = { ...error.diagnostics, feature: "donation_sound_screening", reference_id: referenceId };
+        console.error("Donation sound screening failed", properties);
+        try {
+          const ph = getPostHogClient();
+          ph.capture({ distinctId: referenceId, event: "donation_sound_screening_failed", properties });
+          const exception = new Error(`Donation sound screening: ${error.diagnostics.stage}/${error.diagnostics.reason}`);
+          exception.name = "DonationSoundScreeningError";
+          ph.captureException(exception, referenceId, properties);
+        } catch {
+          // Telemetry must never change the donation result.
+        }
+      }
       return {
         error: {
           where: "sound",
