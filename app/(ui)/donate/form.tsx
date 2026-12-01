@@ -33,6 +33,8 @@ import {
 } from "@/lib/donation-sound";
 import { checkSlip } from "@/lib/payment";
 import { DonationSoundScreening } from "@/lib/donation-sound-screening";
+import { findYouTubeClaimRisk } from "@/lib/youtube-song-risk";
+import { youtubeCache } from "@/lib/adaptive-cache";
 import { getPostHogClient } from "@/lib/posthog-server";
 import { adminCheck } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
@@ -41,7 +43,15 @@ import { DownloadButton } from "../rubgram/client";
 import { DynamicPPQR } from "./ppqr";
 import { DonationAmountInput, DonationSoundField } from "./sound-upload";
 
-const soundScreening = new DonationSoundScreening(redis, process.env.RAPIDAPI_KEY);
+const soundScreening = new DonationSoundScreening(
+  redis,
+  process.env.RAPIDAPI_KEY,
+  fetch,
+  (title, artist) => findYouTubeClaimRisk(
+    title, artist, process.env.YOUTUBE_API_KEY,
+    (input, init) => youtubeCache.fetch(input, init),
+  ),
+);
 
 const { TMN_DEST_PHONE_NUM, SASTIFY_API_PRIVKEY } = process.env as Record<
   string,
@@ -146,10 +156,10 @@ export default async function DonationForm({
           return {
             error: {
               where: "sound",
-              what: `ไม่อนุญาตให้ใช้เสียงโดเนทนี้ ตรวจพบเพลง ${screening.title} — ${screening.artist} กรุณาเลือกเสียงอื่น`,
+              what: `เสียงนี้อาจเสี่ยงต่อการถูกอ้างสิทธิ์บน YouTube: ${screening.title} — ${screening.artist} กรุณาเลือกเสียงอื่น`,
               link: {
                 href: screening.youtubeUrl,
-                label: "ค้นหาเพลงที่ตรวจพบบน YouTube",
+                label: "ดูวิดีโอที่พบสัญญาณการอ้างสิทธิ์บน YouTube",
               },
             },
           };

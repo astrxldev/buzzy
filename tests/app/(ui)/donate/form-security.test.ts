@@ -134,10 +134,10 @@ test("ordinary public PromptPay submission still checks the slip", async () => {
 });
 
 for (const manual of [false]) {
-  test(`${manual ? "manual" : "public"} donation rejects detected music before any payment or writes`, async () => {
+  test(`${manual ? "manual" : "public"} donation rejects a detected risk signal before any payment or writes`, async () => {
     const screening = spyOn(DonationSoundScreening.prototype, "check").mockResolvedValue({
       allowed: false, title: "Detected song", artist: "Artist",
-      youtubeUrl: "https://www.youtube.com/results?search_query=Detected%20song%20Artist",
+      youtubeUrl: "https://www.youtube.com/watch?v=abcdefghijk",
     });
     try {
       const submit = await action(manual);
@@ -146,7 +146,7 @@ for (const manual of [false]) {
       data.set("sound", new File([encodeSoundWav([new Float32Array(24000)], 24000, 0, 1, 1)], "sound.wav"));
       const result = await submit(data);
       expect(result).toHaveProperty("error.where", "sound");
-      expect(result).toHaveProperty("error.link.href", "https://www.youtube.com/results?search_query=Detected%20song%20Artist");
+      expect(result).toHaveProperty("error.link.href", "https://www.youtube.com/watch?v=abcdefghijk");
       expect(transaction).not.toHaveBeenCalled();
       expect(checkSlip).not.toHaveBeenCalled();
       expect(publish).not.toHaveBeenCalled();
@@ -200,6 +200,23 @@ test("manual sound still requires a valid WAV before saving", async () => {
     expect(await submit(data)).toHaveProperty("error.where", "sound");
     expect(screening).not.toHaveBeenCalled();
     expect(transaction).not.toHaveBeenCalled();
+  } finally {
+    screening.mockRestore();
+  }
+});
+
+
+test("public donation with unknown music risk proceeds to slip verification", async () => {
+  const screening = spyOn(DonationSoundScreening.prototype, "check").mockResolvedValue({ allowed: true });
+  try {
+    const submit = await action();
+    const data = request(["pp"]);
+    data.set("slip", new File(["test"], "slip.png", { type: "image/png" }));
+    data.set("sound", new File([encodeSoundWav([new Float32Array(24000)], 24000, 0, 1, 1)], "sound.wav"));
+    // The mocked slip is invalid, but the sound must not prevent payment verification.
+    expect(await submit(data)).toHaveProperty("error.where", "slip");
+    expect(checkSlip).toHaveBeenCalledTimes(1);
+    expect(screening).toHaveBeenCalledTimes(1);
   } finally {
     screening.mockRestore();
   }

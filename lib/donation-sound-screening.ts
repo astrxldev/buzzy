@@ -1,4 +1,5 @@
 import type { DonationSound } from "./donation-sound";
+import { findYouTubeClaimRisk } from "./youtube-song-risk";
 
 const HOST = "shazam-api-audio-recognition-for-songs-music-metadata.p.rapidapi.com";
 const PREFIX = "donation-sound-screening:v1:";
@@ -49,13 +50,13 @@ end
 return 0
 `;
 
-async function deadline<T>(operation: Promise<T>): Promise<T> {
+async function deadline<T>(operation: Promise<T>, timeout = 2000): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       operation,
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new SoundScreeningUnavailable()), 2000);
+        timer = setTimeout(() => reject(new SoundScreeningUnavailable()), timeout);
       }),
     ]);
   } finally {
@@ -63,20 +64,20 @@ async function deadline<T>(operation: Promise<T>): Promise<T> {
   }
 }
 
-function trackResult(title: string, artist: string): SoundScreeningResult {
+function trackResult(title: string, artist: string, videoId: string): SoundScreeningResult {
   return {
     allowed: false,
     title,
     artist,
-    youtubeUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} ${artist}`.trim())}`,
+    youtubeUrl: `https://www.youtube.com/watch?v=${videoId}`,
   };
 }
 
-/** Only explicit successful no-match responses pass; ambiguous provider errors fail closed. */
-export function parseSoundRecognition(data: unknown): SoundScreeningResult {
+/** No identified song is unknown; ambiguous provider errors remain unavailable. */
+export function parseSoundRecognition(data: unknown): { title: string; artist: string } | null {
   if (!data || typeof data !== "object" || !("success" in data) || data.success !== 1 || !("result" in data))
     throw new SoundScreeningUnavailable();
-  if (data.result === null) return { allowed: true };
+  if (data.result === null) return null;
   const result = data.result;
   if (
     !result || typeof result !== "object" || "error" in result ||
@@ -84,7 +85,7 @@ export function parseSoundRecognition(data: unknown): SoundScreeningResult {
     !result.title.trim() || result.title.length > 500 ||
     !("subtitle" in result) || typeof result.subtitle !== "string" || result.subtitle.length > 500
   ) throw new SoundScreeningUnavailable();
-  return trackResult(result.title.trim(), result.subtitle.trim());
+  return { title: result.title.trim(), artist: result.subtitle.trim() };
 }
 
 export class DonationSoundScreening {
@@ -92,17 +93,19 @@ export class DonationSoundScreening {
     private readonly cache: ScreeningCache | null,
     private readonly apiKey: string | undefined,
     private readonly fetcher: (input: string, init?: RequestInit) => Promise<Response> = fetch,
+    private readonly riskLookup: (title: string, artist: string) => Promise<string | null> = findYouTubeClaimRisk,
   ) {}
 
   async check(sound: DonationSound | null): Promise<SoundScreeningResult> {
     if (!sound) return { allowed: true };
     if (!this.cache || !this.apiKey) throw new SoundScreeningUnavailable();
-    const resultKey = `${PREFIX}result:${sound.hash}`;
-    const lockKey = `${PREFIX}lock:${sound.hash}`;
+    // Invalidate the old "all recognized songs are blocked" verdicts, retaining the quota ledger.
+    const resultKey = `${PREFIX}result:v2:${sound.hash}`;
+    const lockKey = `${PREFIX}lock:v2:${sound.hash}`;
     const token = crypto.randomUUID();
     let reserved = false;
     try {
-      const waitUntil = Date.now() + 20000;
+      const waitUntil = Date.now() + 30000;
       while (!reserved) {
         const state = await deadline(this.cache.send("EVAL", [
           RESERVE, "3", resultKey, lockKey, `${PREFIX}requests`, token, String(WINDOW_MS),
@@ -115,8 +118,11 @@ export class DonationSoundScreening {
           const cached = JSON.parse(state);
           // Reconstruct links locally rather than trusting a stored URL.
           if (cached.allowed === true) return { allowed: true };
-          if (cached.allowed === false)
-            return parseSoundRecognition({ success: 1, result: { title: cached.title, subtitle: cached.artist } });
+          if (cached.allowed === false && typeof cached.youtubeUrl === "string") {
+            const id = /^https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})$/.exec(cached.youtubeUrl)?.[1];
+            const song = parseSoundRecognition({ success: 1, result: { title: cached.title, subtitle: cached.artist } });
+            if (id && song) return trackResult(song.title, song.artist, id);
+          }
           throw new SoundScreeningUnavailable();
         } else {
           throw new SoundScreeningUnavailable();
@@ -131,7 +137,12 @@ export class DonationSoundScreening {
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) throw new SoundScreeningUnavailable();
-      const result = parseSoundRecognition(await response.json());
+      const song = parseSoundRecognition(await response.json());
+      const id = song ? await deadline(this.riskLookup(song.title, song.artist), 10000) : null;
+      if (id !== null && !/^[A-Za-z0-9_-]{11}$/.test(id)) throw new SoundScreeningUnavailable();
+      const result: SoundScreeningResult = song && id
+        ? trackResult(song.title, song.artist, id)
+        : { allowed: true };
       const stored = await deadline(this.cache.send("EVAL", [
         STORE, "2", resultKey, lockKey, token, JSON.stringify(result), String(TTL),
       ]));

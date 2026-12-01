@@ -5,6 +5,7 @@ import { encodeSoundWav } from "@/app/(ui)/donate/sound-audio";
 
 const sound = parseDonationSound(Buffer.from(encodeSoundWav([new Float32Array(24000)], 24000, 0, 1, 1)));
 const track = { success: 1, result: { title: "Song & <title>", subtitle: "Artist" } };
+const risk = async () => "abcdefghijk";
 const response = (data: unknown = track, status = 200) => Response.json(data, { status });
 
 // Same distributed Redis interface as production; each command executes synchronously.
@@ -36,18 +37,12 @@ class FakeRedis {
 }
 
 describe("recognition response boundary", () => {
-  test("returns a controlled YouTube search link with the detected title and artist", () => {
-    const result = parseSoundRecognition(track);
-    expect(result.allowed).toBe(false);
-    if (result.allowed) throw new Error("expected match");
-    const url = new URL(result.youtubeUrl);
-    expect(url.origin).toBe("https://www.youtube.com");
-    expect(url.pathname).toBe("/results");
-    expect(url.searchParams.get("search_query")).toBe("Song & <title> Artist");
+  test("recognition identifies a recording without classifying copyright risk", () => {
+    expect(parseSoundRecognition(track)).toEqual({ title: "Song & <title>", artist: "Artist" });
   });
 
   test("only an explicit successful null result passes", () => {
-    expect(parseSoundRecognition({ success: 1, result: null })).toEqual({ allowed: true });
+    expect(parseSoundRecognition({ success: 1, result: null })).toBeNull();
     for (const data of [null, {}, { success: 0, result: null }, { success: 1 },
       { success: 1, result: {} }, { success: 1, result: [] },
       { success: 1, result: { error: "Invalid JSON or no track data" } },
@@ -72,7 +67,7 @@ describe("donation screening", () => {
       expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array(sound.wav));
       return response();
     });
-    const screening = new DonationSoundScreening(cache, "test-key", fetcher);
+    const screening = new DonationSoundScreening(cache, "test-key", fetcher, risk);
     expect((await screening.check(sound)).allowed).toBe(false);
     expect((await screening.check(sound)).allowed).toBe(false);
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -83,8 +78,8 @@ describe("donation screening", () => {
   test("replicas share results and combine concurrent checks of identical audio", async () => {
     const cache = new FakeRedis();
     const fetcher = mock(async () => response());
-    const a = new DonationSoundScreening(cache, "key", fetcher);
-    const b = new DonationSoundScreening(cache, "key", fetcher);
+    const a = new DonationSoundScreening(cache, "key", fetcher, risk);
+    const b = new DonationSoundScreening(cache, "key", fetcher, risk);
     const results = await Promise.all([a.check(sound), b.check(sound)]);
     expect(results[0]).toEqual(results[1]);
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -93,7 +88,7 @@ describe("donation screening", () => {
   test("caches successful unmatched results", async () => {
     const cache = new FakeRedis();
     const fetcher = mock(async () => response({ success: 1, result: null }));
-    const screening = new DonationSoundScreening(cache, "key", fetcher);
+    const screening = new DonationSoundScreening(cache, "key", fetcher, risk);
     expect(await screening.check(sound)).toEqual({ allowed: true });
     expect(await screening.check(sound)).toEqual({ allowed: true });
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -103,7 +98,7 @@ describe("donation screening", () => {
     const cache = new FakeRedis();
     cache.requests = 99;
     const fetcher = mock(async () => response());
-    const screening = new DonationSoundScreening(cache, "key", fetcher);
+    const screening = new DonationSoundScreening(cache, "key", fetcher, risk);
     const other = { ...sound, hash: "b".repeat(64) };
     const results = await Promise.allSettled([screening.check(sound), screening.check(other)]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
@@ -122,7 +117,7 @@ describe("donation screening", () => {
       async () => { throw new DOMException("timed out", "TimeoutError"); },
     ]) {
       const cache = new FakeRedis();
-      await expect(new DonationSoundScreening(cache, "key", fetcher).check(sound)).rejects.toThrow(SoundScreeningUnavailable);
+      await expect(new DonationSoundScreening(cache, "key", fetcher, risk).check(sound)).rejects.toThrow(SoundScreeningUnavailable);
       expect(cache.requests).toBe(1);
       expect(cache.values.size).toBe(0);
       expect(cache.locks.size).toBe(0);
@@ -137,4 +132,38 @@ describe("donation screening", () => {
       await expect(screening.check(sound)).rejects.toThrow(SoundScreeningUnavailable);
     }
   });
+});
+
+
+test("recognized songs with unknown YouTube risk pass and are cached", async () => {
+  const cache = new FakeRedis();
+  const lookup = mock(async () => null);
+  const fetcher = mock(async () => response());
+  const screening = new DonationSoundScreening(cache, "key", fetcher, lookup);
+  expect(await screening.check(sound)).toEqual({ allowed: true });
+  expect(await screening.check(sound)).toEqual({ allowed: true });
+  expect(lookup).toHaveBeenCalledTimes(1);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+test("blocked song links directly to the upload with the risk signal", async () => {
+  const result = await new DonationSoundScreening(new FakeRedis(), "key", async () => response(), risk).check(sound);
+  expect(result).toMatchObject({ allowed: false, youtubeUrl: "https://www.youtube.com/watch?v=abcdefghijk" });
+});
+
+test("YouTube service failures are unavailable, never cached as unknown approvals", async () => {
+  const cache = new FakeRedis();
+  const screening = new DonationSoundScreening(cache, "key", async () => response(), async () => { throw new Error("quota exceeded"); });
+  await expect(screening.check(sound)).rejects.toThrow(SoundScreeningUnavailable);
+  expect(cache.values.size).toBe(0);
+  expect(cache.requests).toBe(1);
+});
+
+test("old recognized-song blocks are ignored without resetting request usage", async () => {
+  const cache = new FakeRedis();
+  cache.values.set(`donation-sound-screening:v1:result:${sound.hash}`, JSON.stringify({ allowed: false, title: "old song", artist: "old artist" }));
+  cache.requests = 50;
+  const screening = new DonationSoundScreening(cache, "key", async () => response(), async () => null);
+  expect(await screening.check(sound)).toEqual({ allowed: true });
+  expect(cache.requests).toBe(51);
 });
