@@ -32,6 +32,7 @@ import {
   storeDonationSound,
 } from "@/lib/donation-sound";
 import { checkSlip } from "@/lib/payment";
+import { DonationSoundScreening } from "@/lib/donation-sound-screening";
 import { getPostHogClient } from "@/lib/posthog-server";
 import { adminCheck } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
@@ -39,6 +40,8 @@ import { SlipUpload } from "../rubgram/admin/@modal/manual/client";
 import { DownloadButton } from "../rubgram/client";
 import { DynamicPPQR } from "./ppqr";
 import { DonationAmountInput, DonationSoundField } from "./sound-upload";
+
+const soundScreening = new DonationSoundScreening(redis, process.env.RAPIDAPI_KEY);
 
 const { TMN_DEST_PHONE_NUM, SASTIFY_API_PRIVKEY } = process.env as Record<
   string,
@@ -137,6 +140,21 @@ export default async function DonationForm({
     let preparedSound: DonationSound | null;
     try {
       preparedSound = await prepareDonationSound($.sound, $.amount);
+      if (!manual) {
+        const screening = await soundScreening.check(preparedSound);
+        if (!screening.allowed) {
+          return {
+            error: {
+              where: "sound",
+              what: `ไม่อนุญาตให้ใช้เสียงโดเนทนี้ ตรวจพบเพลง ${screening.title} — ${screening.artist} กรุณาเลือกเสียงอื่น`,
+              link: {
+                href: screening.youtubeUrl,
+                label: "ค้นหาเพลงที่ตรวจพบบน YouTube",
+              },
+            },
+          };
+        }
+      }
     } catch (error) {
       return {
         error: {

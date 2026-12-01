@@ -37,18 +37,18 @@ describe("donation sound validation", () => {
   });
 
   test("accepts the client editor's stereo-to-mono resampled export", () => {
-    const source = new Float32Array(44100 * 30).fill(0.25);
+    const source = new Float32Array(44100 * 15).fill(0.25);
     const bytes = Buffer.from(
-      encodeSoundWav([source, source], 44100, 0, 30, 0.5),
+      encodeSoundWav([source, source], 44100, 0, 15, 0.5),
     );
     expect(parseDonationSound(bytes).wav.length).toBe(DONATION_SOUND_MAX_BYTES);
   });
 
-  test("allows exactly thirty seconds and rejects longer or empty audio", () => {
-    expect(DONATION_SOUND_MAX_BYTES).toBe(1_440_044);
-    expect(wav(720000).length).toBe(DONATION_SOUND_MAX_BYTES);
-    expect(() => parseDonationSound(wav(720000))).not.toThrow();
-    expect(() => parseDonationSound(wav(720001))).toThrow();
+  test("allows exactly fifteen seconds and rejects longer or empty audio", () => {
+    expect(DONATION_SOUND_MAX_BYTES).toBe(720_044);
+    expect(wav(360000).length).toBe(DONATION_SOUND_MAX_BYTES);
+    expect(() => parseDonationSound(wav(360000))).not.toThrow();
+    expect(() => parseDonationSound(wav(360001))).toThrow();
     expect(() => parseDonationSound(wav(0))).toThrow();
     expect(() => parseDonationSound(Buffer.from("RIFF"))).toThrow();
   });

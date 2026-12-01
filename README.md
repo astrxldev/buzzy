@@ -20,6 +20,10 @@ Key features:
 - Sub-10 THB donations skip overlay but update leaderboard
 - Queue-skip for artifact submissions (promoted queue)
 
+Custom donation sounds require at least 10 THB and are limited to 15 seconds. For public donations, before payment processing, the server uploads the edited WAV to the RapidAPI Shazam provider for music recognition. Recognized recordings are rejected with the detected title, artist, and a YouTube search link. Authenticated manual admin donations skip recognition and use no API quota, while still enforcing WAV format and duration limits. Recognition does not establish copyright permission or predict YouTube claims.
+
+Set `RAPIDAPI_KEY` on the server; for Kubernetes, add it to the existing `buzz-env` secret before deploying. Redis shares seven-day results and a limit of 100 outgoing requests per rolling 31 days across app replicas. Failed attempts count toward the limit. Keep the key exclusive to this app: calls made in the RapidAPI console or elsewhere also consume the provider's quota but are not recorded by the app. Missing configuration, exhausted quota, Redis outages, and provider errors reject custom sounds before payment; donors can remove the attachment and use the default sound. The provider currently returns an ambiguous error for silence, so some unidentified clips may be rejected too. Only an explicit successful `result: null` response passes as unmatched audio; that response has not yet been observed in live verification.
+
 ### Artifact
 
 Moderator-supervised character showcase ID review system:
@@ -248,6 +252,7 @@ Required variables (~30 total, see `.env.example`):
 | Slip verification | `SLIPOK_API_URL`, `SLIPOK_API_KEY`; optional `SLIP2GO_VERIFY_URL`, `SLIP2GO_API_SECRET` |
 | PromptPay account | `PROMPTPAY_TYPE`, `PROMPTPAY_IDENTIFIER` (required for Slip2Go and donation QR) |
 | Donation payments | `TMN_DEST_PHONE_NUM`, `SASTIFY_API_PRIVKEY`                                        |
+| Sound screening   | `RAPIDAPI_KEY` (required for custom donation sounds)                               |
 | TTS               | `GEMINI_TTS_API_KEY`                                                               |
 | Widget            | `DONATE_WIDGET_KEY`                                                                |
 | Discord           | `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_*`, `DISCORD_GUILD_ID`, `DISCORD_WEBHOOK_URL` |

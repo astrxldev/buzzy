@@ -1,5 +1,7 @@
-import { beforeEach, expect, mock, test } from "bun:test";
+import { beforeEach, expect, mock, spyOn, test } from "bun:test";
 import type { FormSubmitResult } from "@/components/form-submit";
+import { DonationSoundScreening, SoundScreeningUnavailable } from "@/lib/donation-sound-screening";
+import { encodeSoundWav } from "@/app/(ui)/donate/sound-audio";
 
 // Run this focused test in its own process: auth, DB and external services are mocked.
 let authorized = true;
@@ -129,4 +131,76 @@ test("ordinary public PromptPay submission still checks the slip", async () => {
   expect(checkSlip).toHaveBeenCalledTimes(1);
   expect(writes).toHaveLength(0);
   expect(publish).not.toHaveBeenCalled();
+});
+
+for (const manual of [false]) {
+  test(`${manual ? "manual" : "public"} donation rejects detected music before any payment or writes`, async () => {
+    const screening = spyOn(DonationSoundScreening.prototype, "check").mockResolvedValue({
+      allowed: false, title: "Detected song", artist: "Artist",
+      youtubeUrl: "https://www.youtube.com/results?search_query=Detected%20song%20Artist",
+    });
+    try {
+      const submit = await action(manual);
+      const data = request(manual ? [] : ["pp"]);
+      data.set("slip", new File(["test"], "slip.png", { type: "image/png" }));
+      data.set("sound", new File([encodeSoundWav([new Float32Array(24000)], 24000, 0, 1, 1)], "sound.wav"));
+      const result = await submit(data);
+      expect(result).toHaveProperty("error.where", "sound");
+      expect(result).toHaveProperty("error.link.href", "https://www.youtube.com/results?search_query=Detected%20song%20Artist");
+      expect(transaction).not.toHaveBeenCalled();
+      expect(checkSlip).not.toHaveBeenCalled();
+      expect(publish).not.toHaveBeenCalled();
+    } finally {
+      screening.mockRestore();
+    }
+  });
+}
+
+test("screening outage rejects public sound before payment and offers no detected-song link", async () => {
+  const screening = spyOn(DonationSoundScreening.prototype, "check").mockRejectedValue(new SoundScreeningUnavailable());
+  try {
+    const submit = await action();
+    const data = request(["pp"]);
+    data.set("slip", new File(["test"], "slip.png", { type: "image/png" }));
+    data.set("sound", new File([encodeSoundWav([new Float32Array(24000)], 24000, 0, 1, 1)], "sound.wav"));
+    const result = await submit(data);
+    expect(result).toHaveProperty("error.where", "sound");
+    expect(result).not.toHaveProperty("error.link");
+    expect(transaction).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+  } finally {
+    screening.mockRestore();
+  }
+});
+
+
+test("authorized manual sound bypasses recognition even when the provider is unavailable", async () => {
+  const screening = spyOn(DonationSoundScreening.prototype, "check").mockRejectedValue(new SoundScreeningUnavailable());
+  const log = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const submit = await action(true);
+    const data = request();
+    data.set("sound", new File([encodeSoundWav([new Float32Array(24000)], 24000, 0, 1, 1)], "sound.wav"));
+    expect(await submit(data)).toMatchObject({ reset: true, close: true });
+    expect(screening).not.toHaveBeenCalled();
+    expect(writes).toHaveLength(1);
+    expect(publish).toHaveBeenCalled();
+  } finally {
+    screening.mockRestore();
+    log.mockRestore();
+  }
+});
+
+test("manual sound still requires a valid WAV before saving", async () => {
+  const screening = spyOn(DonationSoundScreening.prototype, "check");
+  try {
+    const submit = await action(true);
+    const data = request();
+    data.set("sound", new File(["invalid WAV"], "sound.wav"));
+    expect(await submit(data)).toHaveProperty("error.where", "sound");
+    expect(screening).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
+  } finally {
+    screening.mockRestore();
+  }
 });
