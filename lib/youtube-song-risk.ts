@@ -41,7 +41,7 @@ function matchesSong(title: string, artist: string, video: z.infer<typeof snippe
 export async function findYouTubeClaimRisk(
   title: string,
   artist: string,
-  apiKey: string | undefined = process.env.YOUTUBE_API_KEY,
+  apiKey: string | undefined = process.env.COPYRIGHT_YOUTUBE_API_KEY,
   fetcher: (input: string, init?: RequestInit) => Promise<Response> = fetch,
 ): Promise<string | null> {
   if (!apiKey) throw new Error("YouTube screening is not configured");

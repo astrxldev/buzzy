@@ -48,7 +48,7 @@ const soundScreening = new DonationSoundScreening(
   process.env.RAPIDAPI_KEY,
   fetch,
   (title, artist) => findYouTubeClaimRisk(
-    title, artist, process.env.YOUTUBE_API_KEY,
+    title, artist, process.env.COPYRIGHT_YOUTUBE_API_KEY,
     (input, init) => youtubeCache.fetch(input, init),
   ),
 );
