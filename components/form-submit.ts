@@ -1,11 +1,5 @@
 import type { z } from "zod";
 
-export type FormFieldError = {
-  what: string;
-  where: string;
-  link?: { href: string; label: string };
-};
-
 export type FormSubmitResult =
   | {
       toast?: string;
@@ -13,8 +7,8 @@ export type FormSubmitResult =
       reset?: boolean;
       error?:
         | string
-        | FormFieldError
-        | FormFieldError[];
+        | { what: string; where: string }
+        | { what: string; where: string }[];
     }
   | undefined;
 

@@ -54,7 +54,7 @@ export function DonationSoundField() {
     <FormInput
       name="sound"
       label="อัปโหลดเสียง"
-      subLabel="ไม่บังคับ - ไม่เกิน 15 วินาที"
+      subLabel="ไม่บังคับ · ไม่เกิน 30 วินาที"
     >
       <SoundUpload />
     </FormInput>
@@ -279,7 +279,7 @@ function SoundEditor({
       <DialogHeader>
         <DialogTitle>อัปโหลดเสียง</DialogTitle>
         <DialogDescription>
-          เลือกช่วงเสียงสำหรับโดเนทให้ยาวไม่เกิน 15 วินาที
+          เลือกช่วงเสียงสำหรับโดเนทให้ยาวไม่เกิน 30 วินาที
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-3">
@@ -366,7 +366,7 @@ function SoundEditor({
           <span>
             {trim[0].toFixed(2)} – {trim[1].toFixed(2)} วินาที
           </span>
-          <span>{(trim[1] - trim[0]).toFixed(2)} / 15.00 วินาที</span>
+          <span>{(trim[1] - trim[0]).toFixed(2)} / 30.00 วินาที</span>
         </div>
       </div>
       <div className="grid gap-2">

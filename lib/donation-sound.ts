@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 export const DONATION_SOUND_TTL = 604800;
-export const DONATION_SOUND_MAX_BYTES = 44 + 24000 * 2 * 15;
+export const DONATION_SOUND_MAX_BYTES = 44 + 24000 * 2 * 30;
 export const DONATION_SOUND_HASH = /^[a-f0-9]{64}$/;
 const CACHE_PREFIX = "donation-sound:";
 
@@ -18,7 +18,7 @@ type SoundCache = {
 /** Accept only the simple, bounded PCM16 WAV produced by the sound editor. */
 export function parseDonationSound(wav: Buffer): DonationSound {
   if (wav.length <= 44 || wav.length > DONATION_SOUND_MAX_BYTES)
-    throw new Error("เสียงต้องมีความยาวไม่เกิน 15 วินาที");
+    throw new Error("เสียงต้องมีความยาวไม่เกิน 30 วินาที");
   if (
     wav.toString("latin1", 0, 4) !== "RIFF" ||
     wav.readUInt32LE(4) !== wav.length - 8 ||
@@ -46,7 +46,7 @@ export async function prepareDonationSound(
   if (!file) return null;
   if (amount < 10) throw new Error("เสียงโดเนทใช้ได้เมื่อโดเนทตั้งแต่ 10 บาทขึ้นไปเท่านั้น");
   if (file.size > DONATION_SOUND_MAX_BYTES)
-    throw new Error("เสียงต้องมีความยาวไม่เกิน 15 วินาที");
+    throw new Error("เสียงต้องมีความยาวไม่เกิน 30 วินาที");
   return parseDonationSound(Buffer.from(await file.arrayBuffer()));
 }
 

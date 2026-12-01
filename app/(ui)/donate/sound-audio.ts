@@ -1,5 +1,5 @@
 export const SOUND_SAMPLE_RATE = 24_000;
-export const MAX_SOUND_SECONDS = 15;
+export const MAX_SOUND_SECONDS = 30;
 export const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 export const MAX_SOURCE_SECONDS = 180;
 
@@ -54,7 +54,7 @@ export function encodeSoundWav(
     volume < 0 ||
     volume > 1
   )
-    throw new Error("เลือกช่วงเสียงที่ยาวไม่เกิน 15 วินาที");
+    throw new Error("เลือกช่วงเสียงที่ยาวไม่เกิน 30 วินาที");
 
   const count = Math.min(
     MAX_SOUND_SECONDS * SOUND_SAMPLE_RATE,

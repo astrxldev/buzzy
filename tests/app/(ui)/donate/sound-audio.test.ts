@@ -40,13 +40,13 @@ describe("trim selection", () => {
     expect(constrainTrim([8, 2], 30)).toEqual([8, 8]);
   });
 
-  test("save eligibility accepts exactly fifteen seconds but rejects longer ranges", () => {
-    expect(isSoundTrimValid([0, 15])).toBe(true);
-    expect(isSoundTrimValid([10, 25])).toBe(true);
-    expect(isSoundTrimValid([0, 14.99])).toBe(true);
+  test("save eligibility accepts exactly thirty seconds but rejects longer ranges", () => {
+    expect(isSoundTrimValid([0, 30])).toBe(true);
+    expect(isSoundTrimValid([10, 40])).toBe(true);
+    expect(isSoundTrimValid([0, 29.99])).toBe(true);
     for (const range of [
-      [0, 15.01],
-      [10, 25.01],
+      [0, 30.01],
+      [10, 40.01],
       [0, 0],
       [3, 2],
       [-1, 2],
@@ -59,12 +59,12 @@ describe("trim selection", () => {
 });
 
 describe("canonical PCM WAV export", () => {
-  test("writes a 15 second PCM16 mono 24kHz WAV within the backend byte limit", () => {
+  test("writes a 30 second PCM16 mono 24kHz WAV within the backend byte limit", () => {
     const wav = encodeSoundWav(
-      [new Float32Array(48_000 * 16)],
+      [new Float32Array(48_000 * 31)],
       48_000,
       1,
-      16,
+      31,
       1,
     );
     const view = new DataView(wav);
@@ -75,8 +75,8 @@ describe("canonical PCM WAV export", () => {
     expect(view.getUint16(22, true)).toBe(1);
     expect(view.getUint32(24, true)).toBe(24_000);
     expect(view.getUint16(34, true)).toBe(16);
-    expect(view.getUint32(40, true)).toBe(720_000);
-    expect(wav.byteLength).toBe(720_044);
+    expect(view.getUint32(40, true)).toBe(1_440_000);
+    expect(wav.byteLength).toBe(1_440_044);
   });
 
   test("downmixes channels, bakes in volume, clips and writes signed little-endian PCM", () => {
@@ -96,7 +96,7 @@ describe("canonical PCM WAV export", () => {
   test("rejects invalid or overlong ranges independently of UI", () => {
     const channels = [new Float32Array(240_000)];
     for (const [start, end, volume] of [
-      [0, 15.01, 1],
+      [0, 30.01, 1],
       [-1, 2, 1],
       [2, 2, 1],
       [0, 11, 1],

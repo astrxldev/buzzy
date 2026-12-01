@@ -5,7 +5,7 @@ import { Divide } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import type { FormFieldError, FormSubmitResult } from "./form-submit";
+import type { FormSubmitResult } from "./form-submit";
 import { DialogClose } from "./ui/dialog";
 import { Label } from "./ui/label";
 import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
@@ -19,8 +19,6 @@ type FormContextValue = {
   id: string;
   values: FormValues;
   errors: Record<string, string>;
-  errorLinks: Record<string, FormFieldError["link"]>;
-  setErrorLinks: React.Dispatch<React.SetStateAction<Record<string, FormFieldError["link"]>>>;
   loading: boolean;
   setValue: (name: string, value: unknown) => void;
   updateValues: (updater: (prev: FormValues) => FormValues) => void;
@@ -130,7 +128,6 @@ export function FormProvider({
 }: FormProviderProps) {
   const [values, setValues] = React.useState<FormValues>(defaultValues);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
-  const [errorLinks, setErrorLinks] = React.useState<Record<string, FormFieldError["link"]>>({});
   const [loading, setLoading] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement | null>(null);
   const [storageLock, setStorageLock] = React.useState<"r" | "w" | null>("r");
@@ -164,7 +161,6 @@ export function FormProvider({
 
   const setValue = React.useCallback((name: string, value: unknown) => {
     setValues((prev) => ({ ...prev, [name]: value }));
-    setErrorLinks((prev) => ({ ...prev, [name]: undefined }));
     setErrors((prev) => {
       if (!prev[name]) return prev;
       const next = { ...prev };
@@ -175,7 +171,6 @@ export function FormProvider({
   const updateValues = React.useCallback(
     (updater: (prev: FormValues) => FormValues) => {
       setValues((prev) => updater(prev));
-      setErrorLinks({});
     },
     [],
   );
@@ -183,7 +178,6 @@ export function FormProvider({
   const clear = React.useCallback(() => {
     setValues({});
     setErrors({});
-    setErrorLinks({});
     localStorage.removeItem(storageKey(id));
     formRef.current?.reset();
   }, [id]);
@@ -199,7 +193,6 @@ export function FormProvider({
     }
     setLoading(true);
     setErrors({});
-    setErrorLinks({});
     try {
       const res = await onSubmit?.(formData);
       if (res && typeof res === "object") {
@@ -213,12 +206,10 @@ export function FormProvider({
               fieldErrors[e.where] = e.what;
             }
             setErrors(fieldErrors);
-            setErrorLinks(Object.fromEntries(error.map((e) => [e.where, e.link])));
             if (error.length)
               toast.error([...new Set(error.map((e) => e.what))].join("\n"));
           } else if (error) {
             setErrors({ [error.where]: error.what });
-            setErrorLinks({ [error.where]: error.link });
             toast.error(error.what);
           }
         } else {
@@ -258,8 +249,6 @@ export function FormProvider({
       id,
       values,
       errors,
-      errorLinks,
-      setErrorLinks,
       loading,
       setValue,
       updateValues,
@@ -272,8 +261,6 @@ export function FormProvider({
       id,
       values,
       errors,
-      errorLinks,
-      setErrorLinks,
       loading,
       setValue,
       updateValues,
@@ -321,7 +308,7 @@ export function FormInput({
   subLabel,
   className,
 }: FormInputProps) {
-  const { values, setValue, updateValues, errors, errorLinks } = useFormContext();
+  const { values, setValue, updateValues, errors } = useFormContext();
   const childProps = (children.props ?? {}) as Record<string, unknown>;
   const value = values[name] ?? childProps?.defaultValue ?? "";
   const nextProps: Record<string, unknown> = { name, defaultValue: undefined };
@@ -392,35 +379,18 @@ export function FormInput({
           </Label>
           {React.cloneElement(children || Divide, nextProps)}
           {errors[name] && (
-            <FormFieldErrorMessage message={errors[name]} link={errorLinks[name]} />
+            <span className="text-sm text-destructive">{errors[name]}</span>
           )}
         </div>
       ) : (
         <div className={cn(className)}>
           {React.cloneElement(children || Divide, nextProps)}
           {errors[name] && (
-            <FormFieldErrorMessage message={errors[name]} link={errorLinks[name]} />
+            <span className="text-sm text-destructive">{errors[name]}</span>
           )}
         </div>
       )}
     </>
-  );
-}
-
-export function FormFieldErrorMessage({ message, link }: {
-  message: string;
-  link?: FormFieldError["link"];
-}) {
-  const href = link?.href.startsWith("https://") ? link.href : undefined;
-  return (
-    <div role="alert" className="grid gap-1 text-sm text-destructive">
-      <span>{message}</span>
-      {href && (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
-          {link?.label}
-        </a>
-      )}
-    </div>
   );
 }
 
@@ -449,7 +419,6 @@ export function FormAction({
     clear,
     closeDialog,
     setErrors,
-    setErrorLinks,
   } = useFormContext();
   const [actionLoading, setActionLoading] = React.useState(false);
   const loading = formLoading || actionLoading;
@@ -462,7 +431,6 @@ export function FormAction({
       props.onClick?.(event);
       if (!event.defaultPrevented && type === "action") {
         setActionLoading(true);
-        setErrorLinks({});
         try {
           const res = await action?.();
           if (res && typeof res === "object") {
@@ -476,10 +444,8 @@ export function FormAction({
                   fieldErrors[e.where] = e.what;
                 }
                 setErrors(fieldErrors);
-                setErrorLinks(Object.fromEntries(error.map((e) => [e.where, e.link])));
               } else if (error) {
                 setErrors({ [error.where]: error.what });
-                setErrorLinks({ [error.where]: error.link });
               }
             } else {
               setErrors({});

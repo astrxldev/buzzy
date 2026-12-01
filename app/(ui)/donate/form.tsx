@@ -32,9 +32,6 @@ import {
   storeDonationSound,
 } from "@/lib/donation-sound";
 import { checkSlip } from "@/lib/payment";
-import { DonationSoundScreening, SoundScreeningUnavailable } from "@/lib/donation-sound-screening";
-import { findYouTubeClaimRisk } from "@/lib/youtube-song-risk";
-import { youtubeCache } from "@/lib/adaptive-cache";
 import { getPostHogClient } from "@/lib/posthog-server";
 import { adminCheck } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
@@ -42,16 +39,6 @@ import { SlipUpload } from "../rubgram/admin/@modal/manual/client";
 import { DownloadButton } from "../rubgram/client";
 import { DynamicPPQR } from "./ppqr";
 import { DonationAmountInput, DonationSoundField } from "./sound-upload";
-
-const soundScreening = new DonationSoundScreening(
-  redis,
-  process.env.RAPIDAPI_KEY,
-  fetch,
-  (title, artist) => findYouTubeClaimRisk(
-    title, artist, process.env.COPYRIGHT_YOUTUBE_API_KEY,
-    (input, init) => youtubeCache.fetch(input, init),
-  ),
-);
 
 const { TMN_DEST_PHONE_NUM, SASTIFY_API_PRIVKEY } = process.env as Record<
   string,
@@ -150,36 +137,7 @@ export default async function DonationForm({
     let preparedSound: DonationSound | null;
     try {
       preparedSound = await prepareDonationSound($.sound, $.amount);
-      if (!manual) {
-        const screening = await soundScreening.check(preparedSound);
-        if (!screening.allowed) {
-          return {
-            error: {
-              where: "sound",
-              what: `เสียงนี้อาจเสี่ยงต่อการถูกอ้างสิทธิ์บน YouTube: ${screening.title} — ${screening.artist} กรุณาเลือกเสียงอื่น`,
-              link: {
-                href: screening.youtubeUrl,
-                label: "ดูวิดีโอที่พบสัญญาณการอ้างสิทธิ์บน YouTube",
-              },
-            },
-          };
-        }
-      }
     } catch (error) {
-      if (error instanceof SoundScreeningUnavailable) {
-        const referenceId = crypto.randomUUID();
-        const properties = { ...error.diagnostics, feature: "donation_sound_screening", reference_id: referenceId };
-        console.error("Donation sound screening failed", properties);
-        try {
-          const ph = getPostHogClient();
-          ph.capture({ distinctId: referenceId, event: "donation_sound_screening_failed", properties });
-          const exception = new Error(`Donation sound screening: ${error.diagnostics.stage}/${error.diagnostics.reason}`);
-          exception.name = "DonationSoundScreeningError";
-          ph.captureException(exception, referenceId, properties);
-        } catch {
-          // Telemetry must never change the donation result.
-        }
-      }
       return {
         error: {
           where: "sound",
