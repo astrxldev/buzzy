@@ -30,7 +30,7 @@ jobs:
           KUBE_TOKEN: ${{ secrets.KUBE_TOKEN }}
         run: |
           set -euo pipefail
-          kubectl config set-cluster buzz --server=https://astrxl-la3.neko-piranha.ts.net:6443 --insecure-skip-tls-verify=true
+          kubectl config set-cluster buzz --server=https://sastify.neko-piranha.ts.net:6443 --insecure-skip-tls-verify=true
           kubectl config set-credentials ci-deployer --token="$KUBE_TOKEN"
           kubectl config set-context buzz --cluster=buzz --user=ci-deployer --namespace=buzz
           kubectl config use-context buzz
