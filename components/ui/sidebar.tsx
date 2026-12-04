@@ -157,8 +157,10 @@ function Sidebar({
   collapsible = "offcanvas",
   className,
   children,
+  mobileTriggerRef,
   ...props
 }: React.ComponentProps<"div"> & {
+  mobileTriggerRef?: React.RefObject<HTMLButtonElement | null>;
   side?: "left" | "right";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
@@ -187,6 +189,12 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
+          onCloseAutoFocus={(event) => {
+            if (mobileTriggerRef?.current) {
+              event.preventDefault();
+              mobileTriggerRef.current.focus();
+            }
+          }}
           className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
           style={
             {

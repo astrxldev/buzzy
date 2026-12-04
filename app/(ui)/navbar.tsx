@@ -13,11 +13,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { isPublicShellRoute } from "@/components/public-shell";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const pathname = usePathname();
   const mobile = useIsMobile();
+
+  if (isPublicShellRoute(pathname)) return null;
 
   if (
     !/^\/(?:tl(?:\/[a-zA-Z0-9]+)?|rubgram|artifact|guide|donate|repair)$/gm.test(

@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Blocker } from "@/components/blocker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,59 +50,75 @@ import { RulesDialog } from "./rules";
 export function WelcomeScreening({
   session,
   userSubs,
+  children,
+  bypass = false,
 }: {
+  children?: React.ReactNode;
+  bypass?: boolean;
   session: Awaited<ReturnType<typeof getDiscordSession>>;
   userSubs: Awaited<ReturnType<typeof getUserSubmissions>>;
 }) {
   const [agreed, setAgreed] = useState(false);
   const [updated] = shared.state("updated");
 
-  if (agreed || (updated && session)) return;
+  const ready = bypass || agreed || (updated && session);
   return (
-    <Blocker>
-      {session ? (
-        <div className="grid gap-2">
-          <RulesDialog onOpenChange={(set) => !set && setAgreed(true)}>
-            <Button type="button">
-              ดำเนินการต่อ <ArrowRight />
-            </Button>
-          </RulesDialog>
+    <>
+      {!ready && (
+        <div className="flex flex-col gap-3 border-b p-6">
+          {session ? (
+            <div className="grid gap-2">
+              <RulesDialog onOpenChange={(set) => !set && setAgreed(true)}>
+                <Button type="button">
+                  ดำเนินการต่อ <ArrowRight />
+                </Button>
+              </RulesDialog>
 
-          <span className="text-xs text-gray-600">
-            กำลังล็อกอินในฐานะ <b className="text-gray-300">{session.display}</b>{" "}
-            <button
-              className="cursor-pointer text-gray-400 underline hover:text-gray-300"
-              onClick={loginDiscord}
-              type="button"
-            >
-              สลับบัญชี?
-            </button>
-          </span>
-          <div className="absolute right-0 bottom-0 m-2">
-            <SubmissionListModal subs={userSubs}>
-              <Button variant="outline" size="sm">
-                <List /> รายการคิว
+              <span className="text-xs text-gray-600">
+                กำลังล็อกอินในฐานะ{" "}
+                <b className="text-gray-300">{session.display}</b>{" "}
+                <button
+                  className="cursor-pointer text-gray-400 underline hover:text-gray-300"
+                  onClick={loginDiscord}
+                  type="button"
+                >
+                  สลับบัญชี?
+                </button>
+              </span>
+              <div className="mt-3">
+                <SubmissionListModal subs={userSubs}>
+                  <Button variant="outline" size="sm">
+                    <List /> รายการคิว
+                  </Button>
+                </SubmissionListModal>
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              โปรดล็อคอินผ่าน Discord เพื่อดำเนินการต่อ
+              <Button
+                onClick={() => {
+                  posthog.capture("rubgram_discord_login_initiated");
+                  loginDiscord();
+                }}
+              >
+                <span className="flex w-full items-center justify-between">
+                  ล็อคอินผ่าน Discord
+                  <LogIn />
+                </span>
               </Button>
-            </SubmissionListModal>
-          </div>
-        </div>
-      ) : (
-        <div className="grid gap-2">
-          โปรดล็อคอินผ่าน Discord เพื่อดำเนินการต่อ
-          <Button
-            onClick={() => {
-              posthog.capture("rubgram_discord_login_initiated");
-              loginDiscord();
-            }}
-          >
-            <span className="flex w-full items-center justify-between">
-              ล็อคอินผ่าน Discord
-              <LogIn />
-            </span>
-          </Button>
+            </div>
+          )}
         </div>
       )}
-    </Blocker>
+      <fieldset
+        disabled={!ready}
+        inert={!ready}
+        className="flex min-w-0 flex-col gap-6 border-0 p-0 disabled:opacity-50"
+      >
+        {children}
+      </fieldset>
+    </>
   );
 }
 

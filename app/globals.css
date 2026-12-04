@@ -245,3 +245,10 @@ img {
 [contenteditable="true"]:focus {
   outline: none;
 }
+
+/* Keep the illustrated public backdrop and allow long Thai labels to wrap. */
+.public-shell input, .public-shell textarea { scroll-margin-top: 8rem; }
+.public-shell { overflow-wrap: anywhere; }
+.public-shell fieldset { min-width: 0; }
+.public-shell [data-slot="card-footer"] { row-gap: 1rem; }
+.public-shell [data-slot="card"] { min-width: 0; }

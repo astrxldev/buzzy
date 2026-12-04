@@ -1,14 +1,20 @@
 import { Check } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
-export default function PageFileInput() {
+export default function SlipUploadComplete() {
   return (
-    <div className="flex h-dvh bg-card/80 p-2">
-      <div className="flex w-full flex-col items-center justify-center gap-4 rounded-lg border-4 border-dashed select-none">
-        <div className="rounded-full bg-emerald-500/50 p-8">
-          <Check className="size-8" />
-        </div>
-        <div className="text-xl">อัพโหลดเสร็จเรียบร้อย ปิดหน้านี้ได้</div>
+    <section className="mx-auto flex min-h-[60svh] max-w-xl flex-col items-center justify-center gap-6 rounded-xl border bg-card p-6 text-center">
+      <div className="rounded-full bg-primary/15 p-5">
+        <Check className="size-10 text-primary" aria-hidden="true" />
       </div>
-    </div>
+      <h1 className="text-2xl font-bold">อัพโหลดสลิปเรียบร้อย</h1>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        กลับไปดำเนินการต่อที่หน้าโดเนทบนเครื่องเดิมได้เลย ปิดหน้านี้ได้
+      </p>
+      <Button variant="outline" asChild>
+        <Link href="/">กลับหน้าหลัก</Link>
+      </Button>
+    </section>
   );
 }

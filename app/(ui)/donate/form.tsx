@@ -312,7 +312,14 @@ export default async function DonationForm({
       onSubmit={submit}
       values={manual ? { sendAlert: true } : undefined}
     >
-      <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-end">
+      <section
+        aria-label="ข้อมูลผู้โดเนท"
+        className={
+          manual
+            ? "flex flex-col items-center gap-2 sm:flex-row sm:items-end"
+            : "flex flex-col items-center gap-4 sm:flex-row sm:items-end"
+        }
+      >
         <FormInput name="image" className="w-fit">
           <Cropper />
         </FormInput>
@@ -328,7 +335,7 @@ export default async function DonationForm({
             <DonationAmountInput placeholder="ขั้นต่ำ 1 บาท" />
           </FormInput>
         </div>
-      </div>
+      </section>
       <FormInput name="message" label="ข้อความ" subLabel="สูงสุด 200 ตัวอักษร">
         <Textarea placeholder="ข้อความ" />
       </FormInput>
@@ -392,9 +399,21 @@ export default async function DonationForm({
           <FormChoice value="pp">
             {artifactConfig.donatePromptpay ? (
               <>
-                <div className="flex w-full gap-2 pb-2">
+                <div
+                  className={
+                    manual
+                      ? "flex w-full gap-2 pb-2"
+                      : "flex w-full flex-col gap-4 pb-2 sm:flex-row"
+                  }
+                >
                   <DynamicPPQR />
-                  <div className="relative flex shrink-0 flex-col">
+                  <div
+                    className={
+                      manual
+                        ? "relative flex shrink-0 flex-col"
+                        : "relative flex min-w-0 flex-col"
+                    }
+                  >
                     <span className="text-sm font-bold">บัญชีรับโดเนท</span>
                     <span className="text-sm text-muted-foreground">
                       ผู้รับ: นาย พัชรพล พลพันธุ์

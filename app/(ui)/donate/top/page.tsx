@@ -1,6 +1,8 @@
 import type { SQL } from "drizzle-orm";
 import { asc, desc, max, ne, sql, sum } from "drizzle-orm";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/db";
@@ -19,20 +21,33 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
-      <Content />
-    </Suspense>
+    <div className="flex flex-col gap-6 py-4 md:py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-bold md:text-3xl">อันดับผู้สนับสนุน</h1>
+          <p className="text-sm text-muted-foreground">
+            ขอบคุณผู้สนับสนุนช่องเกนชินไม่ใช่เกมมือถือ
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/donate">ส่งโดเนท</Link>
+        </Button>
+      </header>
+      <Suspense fallback={<PageSkeleton />}>
+        <Content />
+      </Suspense>
+    </div>
   );
 }
 
 function PageSkeleton() {
   return (
-    <div className="flex min-h-svh flex-col justify-center">
+    <div className="flex flex-col">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4">
         <div className="mt-6 flex items-end justify-center gap-4">
-          <Skeleton className="h-36 w-36 rounded-xl" />
-          <Skeleton className="h-48 w-36 rounded-xl" />
-          <Skeleton className="h-32 w-36 rounded-xl" />
+          <Skeleton className="h-36 min-w-0 flex-1 rounded-xl sm:max-w-36" />
+          <Skeleton className="h-48 min-w-0 flex-1 rounded-xl sm:max-w-36" />
+          <Skeleton className="h-32 min-w-0 flex-1 rounded-xl sm:max-w-36" />
         </div>
         <Skeleton className="h-64 w-full rounded-xl" />
       </div>
@@ -84,9 +99,15 @@ async function Content() {
     );
 
   return (
-    <div className="flex min-h-svh flex-col justify-center">
-      <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
-        <Podium data={podium} />
+    <div className="flex flex-col">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+        {podium.length ? (
+          <Podium data={podium} />
+        ) : (
+          <p className="rounded-lg border bg-card p-8 text-center text-muted-foreground">
+            ยังไม่มีรายการผู้สนับสนุน
+          </p>
+        )}
         <TopDonateTable data={list} />
       </div>
     </div>

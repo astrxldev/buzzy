@@ -17,7 +17,6 @@ import { toast } from "sonner";
 import GuideImage1 from "#/guide/1.png";
 import GuideImage2 from "#/guide/2.png";
 import Avatar from "@/components/avatar";
-import { Blocker } from "@/components/blocker";
 import { ComboBox } from "@/components/combobox";
 import { HorizontalDiv } from "@/components/horizontal";
 import { SimpleTooltip } from "@/components/tooltip";
@@ -232,19 +231,38 @@ function Placeholder({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export function Disclaimer() {
+export function Disclaimer({
+  children,
+  bypass = false,
+}: {
+  children?: React.ReactNode;
+  bypass?: boolean;
+}) {
   const [agreed, setAgreed] = useState(false);
   const [updated] = shared.state("updated");
-
-  if (agreed || updated) return;
+  const ready = bypass || agreed || updated;
   return (
-    <Blocker>
-      <RulesDialog onOpenChange={(set) => !set && setAgreed(true)}>
-        <Button variant="destructive" type="button">
-          <BookAlert /> อ่านกฎ
-        </Button>
-      </RulesDialog>
-    </Blocker>
+    <>
+      {!ready && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-6">
+          <span className="text-sm text-muted-foreground">
+            อ่านกฎก่อนลงคิวดูอาร์ติแฟกต์
+          </span>
+          <RulesDialog onOpenChange={(open) => !open && setAgreed(true)}>
+            <Button variant="outline" type="button">
+              <BookAlert /> อ่านกฎและดำเนินการต่อ
+            </Button>
+          </RulesDialog>
+        </div>
+      )}
+      <fieldset
+        disabled={!ready}
+        inert={!ready}
+        className="flex min-w-0 flex-col gap-6 border-0 p-0 disabled:opacity-50"
+      >
+        {children}
+      </fieldset>
+    </>
   );
 }
 

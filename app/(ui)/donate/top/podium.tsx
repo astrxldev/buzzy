@@ -33,17 +33,21 @@ interface TopDonateRow {
 
 export function Podium({ data }: { data: TopDonateRow[] }) {
   // [1,2,3] -> [2,1,3]
-  const order = [data[1], data[0], data[2]].filter(Boolean);
+  const order = [1, 0, 2]
+    .filter((rank) => data[rank])
+    .map((rank) => ({ donor: data[rank], rank }));
 
   return (
-    <div className="mt-6 flex items-end justify-center gap-4">
-      {order.map((donor, index) => {
-        const rank = index === 0 ? 1 : index === 1 ? 0 : 2;
+    <div className="mt-6 flex items-end justify-center gap-2 sm:gap-4">
+      {order.map(({ donor, rank }) => {
         const s = styles[rank];
         const initial = donor.name?.charAt(0).toUpperCase() ?? "?";
 
         return (
-          <div key={rank} className="relative flex flex-col items-center">
+          <div
+            key={rank}
+            className="relative flex min-w-0 flex-1 flex-col items-center sm:flex-none"
+          >
             <div className="absolute -top-8 z-10">
               {rank === 0 ? (
                 <Trophy size={28} className="text-yellow-500" />
@@ -52,9 +56,9 @@ export function Podium({ data }: { data: TopDonateRow[] }) {
               )}
             </div>
             <Card
-              className={`${s.border} ${s.bg} ${s.height} flex w-36 flex-col items-center justify-end pb-0 backdrop-blur-md`}
+              className={`${s.border} ${s.bg} ${s.height} flex w-full min-w-0 flex-col sm:w-36 items-center justify-end pb-0 backdrop-blur-md`}
             >
-              <CardContent className="flex flex-col items-center gap-2 p-4">
+              <CardContent className="flex flex-col items-center gap-2 p-2 sm:p-4">
                 <Avatar className="size-10">
                   <AvatarImage src={donor.image} />
                   <AvatarFallback>{initial}</AvatarFallback>
@@ -62,7 +66,7 @@ export function Podium({ data }: { data: TopDonateRow[] }) {
                 <span className="w-full truncate text-center text-sm font-semibold">
                   {donor.name}
                 </span>
-                <span className={`text-lg font-bold ${s.text}`}>
+                <span className={`text-sm font-bold sm:text-lg ${s.text}`}>
                   {donor.amount}฿
                 </span>
               </CardContent>
