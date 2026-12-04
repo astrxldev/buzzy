@@ -47,6 +47,68 @@ import {
 } from "./api";
 import { RulesDialog } from "./rules";
 
+function DiscordLoginButton() {
+  const [pending, setPending] = useState(false);
+  return (
+    <Button
+      type="button"
+      disabled={pending}
+      onClick={async () => {
+        setPending(true);
+        posthog.capture("rubgram_discord_login_initiated");
+        try {
+          await loginDiscord();
+        } catch {
+          toast.error("เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง");
+        } finally {
+          setPending(false);
+        }
+      }}
+    >
+      {pending ? <Spinner /> : <LogIn data-icon="inline-start" />} ล็อกอินด้วย
+      Discord
+    </Button>
+  );
+}
+
+export function DiscordLoginGate({
+  authenticated,
+  children,
+}: {
+  authenticated: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative min-h-[60svh]">
+      <div
+        inert={!authenticated}
+        aria-hidden={!authenticated ? true : undefined}
+        className={cn(
+          !authenticated && "pointer-events-none select-none blur-sm",
+        )}
+      >
+        {children}
+      </div>
+      {!authenticated && (
+        <div className="absolute inset-0 flex items-center justify-center px-4">
+          <section
+            aria-labelledby="discord-login-title"
+            className="flex w-full max-w-sm flex-col gap-4 bg-background/95 p-6 text-center"
+          >
+            <h1 id="discord-login-title" className="text-xl font-semibold">
+              เข้าสู่ระบบเพื่อใช้บริการรับกรรม
+            </h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              หากต้องการลงคิว ให้ล็อกอินด้วย Discord ก่อน
+            </p>
+            <DiscordLoginButton />
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function WelcomeScreening({
   session,
   userSubs,
@@ -64,8 +126,8 @@ export function WelcomeScreening({
   const ready = bypass || agreed || (updated && session);
   return (
     <>
-      {!ready && (
-        <div className="flex flex-col gap-3 border-b p-6">
+      {!ready && session && (
+        <div className="flex flex-col gap-3 border-b pb-6">
           {session ? (
             <div className="grid gap-2">
               <RulesDialog onOpenChange={(set) => !set && setAgreed(true)}>
@@ -93,22 +155,7 @@ export function WelcomeScreening({
                 </SubmissionListModal>
               </div>
             </div>
-          ) : (
-            <div className="grid gap-2">
-              โปรดล็อคอินผ่าน Discord เพื่อดำเนินการต่อ
-              <Button
-                onClick={() => {
-                  posthog.capture("rubgram_discord_login_initiated");
-                  loginDiscord();
-                }}
-              >
-                <span className="flex w-full items-center justify-between">
-                  ล็อคอินผ่าน Discord
-                  <LogIn />
-                </span>
-              </Button>
-            </div>
-          )}
+          ) : null}
         </div>
       )}
       <fieldset

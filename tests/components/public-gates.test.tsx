@@ -17,7 +17,9 @@ mock.module("@/app/(ui)/rubgram/api", () => ({
 mock.module("#/guide/1.png", () => ({ default: "guide1.png" }));
 mock.module("#/guide/2.png", () => ({ default: "guide2.png" }));
 const { Disclaimer } = await import("@/app/(ui)/artifact/client");
-const { WelcomeScreening } = await import("@/app/(ui)/rubgram/client");
+const { WelcomeScreening, DiscordLoginGate } = await import(
+  "@/app/(ui)/rubgram/client"
+);
 
 function controls() {
   return <input name="name" aria-label="ชื่อ" />;
@@ -28,6 +30,13 @@ test("Artifact rules gate keeps registration inert until accepted", () => {
   expect(html).toContain('disabled=""');
   expect(html).toContain('inert=""');
   expect(html).toContain("อ่านกฎและดำเนินการต่อ");
+});
+test("Artifact requires rules acceptance even after an update", () => {
+  updated = true;
+  const html = renderToStaticMarkup(<Disclaimer>{controls()}</Disclaimer>);
+  expect(html).toContain('disabled=""');
+  expect(html).toContain('inert=""');
+  expect(html).toContain("ขั้นตอนที่ 1: อ่านกฎก่อนลงคิว");
 });
 test("Artifact editing can bypass the initial rules gate", () => {
   updated = false;
@@ -46,7 +55,7 @@ test("Rubgram still requires Discord after an update", () => {
   );
   expect(html).toContain('disabled=""');
   expect(html).toContain('inert=""');
-  expect(html).toContain("ล็อคอินผ่าน Discord");
+  expect(html).not.toContain("ล็อคอินผ่าน Discord");
 });
 test("Rubgram existing payment can bypass new-registration screening", () => {
   updated = false;
@@ -57,4 +66,28 @@ test("Rubgram existing payment can bypass new-registration screening", () => {
   );
   expect(html).not.toContain('disabled=""');
   expect(html).not.toContain('inert=""');
+});
+
+test("Rubgram uses a local login prompt without a modal before Discord login", () => {
+  const html = renderToStaticMarkup(
+    <DiscordLoginGate authenticated={false}>
+      <button type="button">เลือกบริการ</button>
+    </DiscordLoginGate>,
+  );
+  expect(html).toContain('inert=""');
+  expect(html).toContain('aria-hidden="true"');
+  expect(html).toContain("blur-sm");
+  expect(html).not.toContain("กลับหน้าหลัก");
+  expect(html).not.toContain('role="dialog"');
+  expect(html).not.toContain('aria-modal="true"');
+});
+test("Rubgram unlocks its page for an authenticated Discord user", () => {
+  const html = renderToStaticMarkup(
+    <DiscordLoginGate authenticated>
+      <button type="button">เลือกบริการ</button>
+    </DiscordLoginGate>,
+  );
+  expect(html).not.toContain('inert=""');
+  expect(html).not.toContain('aria-hidden="true"');
+  expect(html).not.toContain("blur-sm");
 });

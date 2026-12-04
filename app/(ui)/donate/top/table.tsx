@@ -37,7 +37,7 @@ export function TopDonateTable({ data }: { data: TopDonateRow[] }) {
       columns={columns}
       data={data}
       emptyDescription="ยังไม่มีโดเนท"
-      className="h-full max-h-[calc(100svh-264px)] w-full overflow-y-auto backdrop-blur-md"
+      className="h-full max-h-[calc(100svh-264px)] w-full overflow-y-auto"
     />
   );
 }

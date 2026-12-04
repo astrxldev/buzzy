@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { PanelLeftIcon } from "lucide-react";
+import { TextAlignJustify } from "lucide-react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -281,7 +281,7 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <PanelLeftIcon />
+      <TextAlignJustify />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   );
@@ -487,6 +487,7 @@ const sidebarMenuButtonVariants = cva(
     variants: {
       variant: {
         default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+        line: "relative transition-[width,height,padding,color,background-color] duration-150 motion-reduce:transition-none data-[active=true]:bg-transparent data-[active=true]:text-primary after:pointer-events-none after:absolute after:inset-y-1.5 after:start-0 after:w-0.5 after:scale-y-0 after:rounded-full after:bg-primary after:opacity-0 after:transition-[scale,opacity] after:duration-150 motion-reduce:after:transition-none data-[active=true]:after:scale-y-100 data-[active=true]:after:opacity-100",
         outline:
           "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
       },

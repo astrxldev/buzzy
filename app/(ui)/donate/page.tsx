@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import DonateLogo from "#/logos/donate.webp";
 import { PublicService, ServiceInfo } from "@/components/public-service";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import DonationForm from "./form";
 
@@ -28,14 +27,14 @@ export default function DonatePage() {
         </>
       }
     >
-      <Card>
-        <CardHeader>
-          <CardTitle>ส่งโดเนท</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">ส่งโดเนท</h2>
+        </div>
+        <div className="min-w-0">
           <DonationForm />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </PublicService>
   );
 }

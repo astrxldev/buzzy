@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export default function SlipUploadComplete() {
   return (
-    <section className="mx-auto flex min-h-[60svh] max-w-xl flex-col items-center justify-center gap-6 rounded-xl border bg-card p-6 text-center">
+    <section className="mx-auto flex min-h-[60svh] max-w-xl flex-col items-center justify-center gap-6 py-8 text-center">
       <div className="rounded-full bg-primary/15 p-5">
         <Check className="size-10 text-primary" aria-hidden="true" />
       </div>

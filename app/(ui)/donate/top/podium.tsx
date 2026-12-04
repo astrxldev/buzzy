@@ -2,24 +2,20 @@
 
 import { Award, Trophy } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent } from "@/components/ui/card";
 
 const styles = [
   {
     border: "border-yellow-500/50",
-    bg: "bg-yellow-500/5",
     height: "h-48",
     text: "text-yellow-600",
   },
   {
     border: "border-zinc-400/50",
-    bg: "bg-zinc-400/5",
     height: "h-36",
     text: "text-zinc-500",
   },
   {
     border: "border-amber-700/50",
-    bg: "bg-amber-700/5",
     height: "h-32",
     text: "text-amber-700",
   },
@@ -55,10 +51,10 @@ export function Podium({ data }: { data: TopDonateRow[] }) {
                 <Award size={28} className={s.text} />
               )}
             </div>
-            <Card
-              className={`${s.border} ${s.bg} ${s.height} flex w-full min-w-0 flex-col sm:w-36 items-center justify-end pb-0 backdrop-blur-md`}
+            <div
+              className={`${s.border} ${s.height} border-b-2 flex w-full min-w-0 flex-col sm:w-36 items-center justify-end pb-0`}
             >
-              <CardContent className="flex flex-col items-center gap-2 p-2 sm:p-4">
+              <div className="min-w-0 flex flex-col items-center gap-2 p-2 sm:p-4">
                 <Avatar className="size-10">
                   <AvatarImage src={donor.image} />
                   <AvatarFallback>{initial}</AvatarFallback>
@@ -69,8 +65,8 @@ export function Podium({ data }: { data: TopDonateRow[] }) {
                 <span className={`text-sm font-bold sm:text-lg ${s.text}`}>
                   {donor.amount}฿
                 </span>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </div>
         );
       })}

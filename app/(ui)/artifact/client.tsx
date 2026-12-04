@@ -239,18 +239,31 @@ export function Disclaimer({
   bypass?: boolean;
 }) {
   const [agreed, setAgreed] = useState(false);
-  const [updated] = shared.state("updated");
-  const ready = bypass || agreed || updated;
+  const ready = bypass || agreed;
   return (
     <>
       {!ready && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-6">
-          <span className="text-sm text-muted-foreground">
-            อ่านกฎก่อนลงคิวดูอาร์ติแฟกต์
-          </span>
-          <RulesDialog onOpenChange={(open) => !open && setAgreed(true)}>
-            <Button variant="outline" type="button">
-              <BookAlert /> อ่านกฎและดำเนินการต่อ
+        <div className="flex flex-col items-start gap-4 border-b-2 border-destructive pb-6">
+          <div className="flex items-center gap-3">
+            <BookAlert
+              className="size-7 shrink-0 text-destructive"
+              aria-hidden="true"
+            />
+            <h2 className="text-xl font-bold sm:text-2xl">
+              ขั้นตอนที่ 1: อ่านกฎก่อนลงคิว
+            </h2>
+          </div>
+          <p className="text-base leading-relaxed text-muted-foreground">
+            กรุณาอ่านกฎและกดยอมรับก่อนกรอกข้อมูลลงคิว
+          </p>
+          <RulesDialog onAccept={() => setAgreed(true)}>
+            <Button
+              variant="destructive"
+              type="button"
+              size="lg"
+              className="w-full sm:w-auto"
+            >
+              <BookAlert data-icon="inline-start" /> อ่านกฎและดำเนินการต่อ
             </Button>
           </RulesDialog>
         </div>

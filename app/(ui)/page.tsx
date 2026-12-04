@@ -1,11 +1,11 @@
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import ArtifactLogo from "#/logos/artifact.webp";
-import RubgramLogo from "#/logos/rubgram.webp";
-import DonateLogo from "#/logos/donate.webp";
-import TierlistLogo from "#/logos/tierlist.webp";
-import GuideLogo from "#/logos/guide.webp";
 import CommissionLogo from "#/logos/commission.webp";
+import DonateLogo from "#/logos/donate.webp";
+import GuideLogo from "#/logos/guide.webp";
+import RubgramLogo from "#/logos/rubgram.webp";
+import TierlistLogo from "#/logos/tierlist.webp";
 
 const services = [
   {
@@ -23,11 +23,11 @@ const services = [
     image: RubgramLogo,
   },
   {
-    href: "/donate",
-    name: "โดเนทขึ้นจอ",
-    description: "ส่งข้อความและสนับสนุนช่องผ่าน PromptPay หรือ TrueMoney",
-    action: "ส่งโดเนท",
-    image: DonateLogo,
+    href: "/tl",
+    name: "จัดเทียร์ลิสต์อบิส",
+    description: "จัดเทียร์ลิสต์ตัวละครสำหรับ Abyss และ Stygian",
+    action: "จัดเทียร์ลิสต์",
+    image: TierlistLogo,
   },
 ];
 export default function Home() {
@@ -45,7 +45,7 @@ export default function Home() {
           <Link
             key={service.href}
             href={service.href}
-            className="group flex flex-col gap-5 rounded-xl border bg-card p-6 transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transform-none"
+            className="group flex flex-col gap-5 border-t py-6 transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
           >
             <div className="flex h-36 items-center justify-center">
               <Image
@@ -71,7 +71,7 @@ export default function Home() {
         <h2 className="text-lg font-semibold">ไกด์และบริการอื่น ๆ</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {[
-            { href: "/tl", label: "จัดเทียร์ลิสต์อบิส", image: TierlistLogo },
+            { href: "/donate", label: "โดเนทขึ้นจอ", image: DonateLogo },
             { href: "/guide", label: "ไกด์ตัวละคร", image: GuideLogo },
             {
               href: "https://guide.sudloh.com/commission",
@@ -83,7 +83,7 @@ export default function Home() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex items-center gap-4 rounded-lg border bg-card p-4 text-sm hover:bg-accent"
+              className="flex items-center gap-4 border-b py-4 text-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
             >
               <Image
                 src={item.image}

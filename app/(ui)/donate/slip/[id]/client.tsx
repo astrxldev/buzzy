@@ -2,8 +2,8 @@
 
 import { Upload } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { useFormContext } from "@/components/form";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 export function PageFileInput({
@@ -23,16 +23,16 @@ export function PageFileInput({
     return () => clearTimeout(timeout);
   }, [value]);
   return (
-    <section className="mx-auto flex min-h-[60svh] max-w-xl flex-col items-center justify-center gap-6 rounded-xl border bg-card p-6 text-center">
+    <section className="mx-auto flex min-h-[60svh] max-w-xl flex-col items-center justify-center gap-6 py-8 text-center">
       <Upload className="size-10 text-primary" aria-hidden="true" />
       <h1 className="text-2xl font-bold">อัพโหลดสลิปโดเนท</h1>
       <p className="text-sm text-muted-foreground">
         เลือกภาพสลิปจากเครื่องนี้ ระบบจะส่งกลับไปยังหน้าโดเนทที่คุณเปิดไว้
       </p>
       {loading && (
-        <p role="status" className="flex items-center gap-2 text-sm">
+        <output className="flex items-center gap-2 text-sm">
           <Spinner /> กำลังส่งสลิป หากเกิดข้อผิดพลาดให้เลือกไฟล์อีกครั้ง
-        </p>
+        </output>
       )}
       <Button
         type="button"

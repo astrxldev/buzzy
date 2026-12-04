@@ -2,8 +2,8 @@ import type { SQL } from "drizzle-orm";
 import { asc, desc, max, ne, sql, sum } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Suspense } from "react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/db";
 import { donations } from "@/lib/db/schema";
@@ -104,7 +104,7 @@ async function Content() {
         {podium.length ? (
           <Podium data={podium} />
         ) : (
-          <p className="rounded-lg border bg-card p-8 text-center text-muted-foreground">
+          <p className="py-8 text-center text-muted-foreground">
             ยังไม่มีรายการผู้สนับสนุน
           </p>
         )}

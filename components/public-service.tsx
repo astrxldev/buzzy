@@ -1,19 +1,20 @@
-import type { ReactNode } from "react";
 import type { StaticImageData } from "next/image";
 import Image from "next/image";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import type { ReactNode } from "react";
 
 export function PublicService({
   title,
   description,
   logo,
   aside,
+  contentFirst = false,
   children,
 }: {
   title: string;
   description: string;
   logo: StaticImageData;
   aside: ReactNode;
+  contentFirst?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -35,12 +36,19 @@ export function PublicService({
         </div>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <aside className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
+        {contentFirst && (
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+            {children}
+          </div>
+        )}
+        <aside className="flex min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-1">
           {aside}
         </aside>
-        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
-          {children}
-        </div>
+        {!contentFirst && (
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+            {children}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -53,13 +61,11 @@ export function ServiceInfo({
   children: ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
+    <div className="flex min-w-0 flex-col gap-3 border-t pt-6">
+      <h2 className="text-base font-semibold">{title}</h2>
+      <div className="min-w-0 flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
         {children}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
