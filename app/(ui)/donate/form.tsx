@@ -399,7 +399,7 @@ export default async function DonationForm({
           </FormChoice>
           <FormChoice value="pp">
             {artifactConfig.donatePromptpay ? (
-              <div className="grid min-w-0 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,0.8fr)]">
+              <div className="grid min-w-0 items-stretch gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(14rem,0.8fr)]">
                 <div className="flex h-full min-w-0 flex-col gap-6">
                   <div className="grid min-w-0 items-center gap-6">
                   <div
@@ -458,40 +458,42 @@ export default async function DonationForm({
                     </ol>
                   </section>
                   </div>
-                  <FormInput name="slip" label="แนบสลิป" className="mt-auto min-w-0">
-                    <SlipUpload variant="dropzone" />
-                  </FormInput>
+                  <div className="min-w-0 rounded-xl border bg-card/50 p-4">
+                    <h3 className="mb-3 text-sm font-semibold">
+                      โอนและส่งสลิปยังไง?
+                    </h3>
+                    <AnimatedTestimonials
+                      autoplay
+                      compact
+                      testimonials={[
+                        {
+                          name: "1. เตรียมยอดและ QR",
+                          designation: "เริ่มจากเลือกจำนวนโดเนท",
+                          quote:
+                            "ใส่จำนวนเงินในฟอร์ม แล้วดาวน์โหลด QR Code เพื่อใช้สแกนจ่ายผ่านแอปธนาคาร",
+                          src: "/donate_tutorial/input.webp",
+                        },
+                        {
+                          name: "2. โอนผ่านธนาคาร",
+                          designation: "เช็กข้อมูลก่อนยืนยัน",
+                          quote:
+                            "เปิดแอปธนาคาร เลือกสแกน QR จากรูป ตรวจชื่อผู้รับและยอดเงินให้ถูกต้องก่อนโอน",
+                          src: "/donate_tutorial/pay.webp",
+                        },
+                        {
+                          name: "3. แนบสลิป",
+                          designation: "ยืนยันโดเนทให้เรียบร้อย",
+                          quote:
+                            "บันทึกสลิปหลังโอน กลับมาแนบในช่องอัพโหลด แล้วกดปุ่มโดเนทเพื่อส่งรายการ",
+                          src: "/donate_tutorial/upload.webp",
+                        },
+                      ]}
+                    />
+                  </div>
                 </div>
-                <div className="min-w-0 rounded-xl border bg-card/50 p-4">
-                  <h3 className="mb-3 text-sm font-semibold">โอนและส่งสลิปยังไง?</h3>
-                  <AnimatedTestimonials
-                    autoplay
-                    compact
-                    testimonials={[
-                      {
-                        name: "1. เตรียมยอดและ QR",
-                        designation: "เริ่มจากเลือกจำนวนโดเนท",
-                        quote:
-                          "ใส่จำนวนเงินในฟอร์ม แล้วดาวน์โหลด QR Code เพื่อใช้สแกนจ่ายผ่านแอปธนาคาร",
-                        src: "/donate_tutorial/input.webp",
-                      },
-                      {
-                        name: "2. โอนผ่านธนาคาร",
-                        designation: "เช็กข้อมูลก่อนยืนยัน",
-                        quote:
-                          "เปิดแอปธนาคาร เลือกสแกน QR จากรูป ตรวจชื่อผู้รับและยอดเงินให้ถูกต้องก่อนโอน",
-                        src: "/donate_tutorial/pay.webp",
-                      },
-                      {
-                        name: "3. แนบสลิป",
-                        designation: "ยืนยันโดเนทให้เรียบร้อย",
-                        quote:
-                          "บันทึกสลิปหลังโอน กลับมาแนบในช่องอัพโหลด แล้วกดปุ่มโดเนทเพื่อส่งรายการ",
-                        src: "/donate_tutorial/upload.webp",
-                      },
-                    ]}
-                  />
-                </div>
+                <FormInput name="slip" label="แนบสลิป" className="min-w-0">
+                  <SlipUpload variant="dropzone" className="flex-1" />
+                </FormInput>
               </div>
             ) : (
               <div className="flex gap-2">

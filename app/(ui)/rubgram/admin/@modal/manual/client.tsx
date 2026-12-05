@@ -110,10 +110,12 @@ export function SlipUpload({
   value: externalValue,
   onValueChange,
   variant = "button",
+  className,
 }: {
   value?: File | null | undefined;
   onValueChange?: (value: File | null) => void;
   variant?: "button" | "dropzone";
+  className?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -201,14 +203,14 @@ export function SlipUpload({
 
   return (
     <div
-      className={cn("flex min-w-0 flex-col", variant === "dropzone" && "gap-4")}
+      className={cn("flex min-w-0 flex-col", variant === "dropzone" && "gap-4", className)}
     >
       {variant === "dropzone" && !isSelected ? (
         <Button
           type="button"
           variant="outline"
           className={cn(
-            "h-auto min-h-36 w-full flex-col gap-2 whitespace-normal rounded-xl border-2 border-dashed px-3 py-5",
+            "h-auto min-h-36 w-full flex-1 flex-col gap-2 whitespace-normal rounded-xl border-2 border-dashed px-3 py-5",
             dragging && "border-primary bg-accent",
           )}
           onClick={choose}

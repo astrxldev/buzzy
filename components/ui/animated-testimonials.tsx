@@ -44,17 +44,19 @@ export const AnimatedTestimonials = ({
     <div
       className={`mx-auto font-sans antialiased ${
         compact
-          ? "w-full max-w-none px-0 py-0"
+          ? "@container w-full"
           : "max-w-sm px-4 py-20 md:max-w-4xl md:px-8 lg:px-12"
       }`}
     >
       <div
         className={`relative grid grid-cols-1 ${
-          compact ? "gap-4" : "gap-20 md:grid-cols-2"
+          compact
+            ? "h-[calc(56.25cqw+13.25rem)] gap-4 @min-[15rem]:h-[calc(56.25cqw+12rem)] @min-[17rem]:h-[calc(56.25cqw+10.5rem)] @min-[22rem]:h-[12.25rem] @min-[22rem]:grid-cols-2 @min-[29rem]:h-[max(10.75rem,calc(28.125cqw-0.28125rem))]"
+            : "gap-20 md:grid-cols-2"
         }`}
       >
         <div>
-          <div className={`relative w-full ${compact ? "h-64" : "h-80"}`}>
+          <div className={`relative w-full ${compact ? "aspect-video" : "h-80"}`}>
             <AnimatePresence>
               {testimonials.map((testimonial, index) => (
                 <motion.div
@@ -100,7 +102,7 @@ export const AnimatedTestimonials = ({
             </AnimatePresence>
           </div>
         </div>
-        <div className="flex flex-col justify-between gap-4">
+        <div className="flex min-w-0 flex-col justify-between gap-4">
           <motion.div
             key={active}
             initial={{ y: 20, opacity: 0 }}
