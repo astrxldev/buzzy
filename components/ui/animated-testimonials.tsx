@@ -34,7 +34,7 @@ export const AnimatedTestimonials = ({
 
   useEffect(() => {
     if (autoplay) {
-      const interval = setInterval(handleNext, 5000);
+      const interval = setInterval(handleNext, 10_000);
       return () => clearInterval(interval);
     }
   }, [autoplay]);
@@ -54,7 +54,7 @@ export const AnimatedTestimonials = ({
         }`}
       >
         <div>
-          <div className={`relative w-full ${compact ? "h-40" : "h-80"}`}>
+          <div className={`relative w-full ${compact ? "h-64" : "h-80"}`}>
             <AnimatePresence>
               {testimonials.map((testimonial, index) => (
                 <motion.div
