@@ -19,6 +19,7 @@ import GuideImage2 from "#/guide/2.png";
 import Avatar from "@/components/avatar";
 import { ComboBox } from "@/components/combobox";
 import { HorizontalDiv } from "@/components/horizontal";
+import { ServiceGate } from "@/components/service-gate";
 import { SimpleTooltip } from "@/components/tooltip";
 import {
   AlertDialog,
@@ -152,7 +153,7 @@ export function CharacterChooser({
       ) : (
         <HorizontalDiv magnitude={2}>
           {isError ? (
-            <Placeholder className="flex-col">
+            <Placeholder className="w-full flex-col">
               <div className="flex gap-2">
                 <CircleX className="text-red-500" />{" "}
                 {typeof isError === "string"
@@ -174,22 +175,20 @@ export function CharacterChooser({
               </Button>
             </Placeholder>
           ) : isLoading ? (
-            <Placeholder>
+            <Placeholder className="w-full">
               <Loader2 className="animate-spin" /> กำลังโหลดตัวละคร...
             </Placeholder>
           ) : !chars.length ? (
             <div className="mb-2 flex gap-2">
-              <Placeholder />
-              <Placeholder />
-              <Placeholder />
-              <Placeholder />
-              <Placeholder />
+              {Array.from({ length: 12 }, (_, index) => (
+                <Placeholder key={index} />
+              ))}
             </div>
           ) : (
             <div className="mb-2 flex gap-2">
               <SimpleTooltip text="ค้นหาด้วยตัวเอง">
                 <Placeholder
-                  className="w-[76.8px] cursor-pointer rounded-sm"
+                  className="cursor-pointer rounded-sm"
                   onClick={() => setManual(true)}
                 >
                   <Search />
@@ -223,7 +222,7 @@ function Placeholder({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex h-[100.8px] w-full items-center justify-center gap-2 rounded-md bg-muted",
+        "flex h-[100.8px] w-[76.8px] shrink-0 items-center justify-center gap-2 rounded-md bg-muted",
         className,
       )}
       {...props}
@@ -241,41 +240,21 @@ export function Disclaimer({
   const [agreed, setAgreed] = useState(false);
   const ready = bypass || agreed;
   return (
-    <>
-      {!ready && (
-        <div className="flex flex-col items-start gap-4 border-b-2 border-destructive pb-6">
-          <div className="flex items-center gap-3">
-            <BookAlert
-              className="size-7 shrink-0 text-destructive"
-              aria-hidden="true"
-            />
-            <h2 className="text-xl font-bold sm:text-2xl">
-              ขั้นตอนที่ 1: อ่านกฎก่อนลงคิว
-            </h2>
-          </div>
-          <p className="text-base leading-relaxed text-muted-foreground">
-            กรุณาอ่านกฎและกดยอมรับก่อนกรอกข้อมูลลงคิว
-          </p>
-          <RulesDialog onAccept={() => setAgreed(true)}>
-            <Button
-              variant="destructive"
-              type="button"
-              size="lg"
-              className="w-full sm:w-auto"
-            >
-              <BookAlert data-icon="inline-start" /> อ่านกฎและดำเนินการต่อ
-            </Button>
-          </RulesDialog>
-        </div>
-      )}
-      <fieldset
-        disabled={!ready}
-        inert={!ready}
-        className="flex min-w-0 flex-col gap-6 border-0 p-0 disabled:opacity-50"
-      >
-        {children}
-      </fieldset>
-    </>
+    <ServiceGate
+      blocked={!ready}
+      icon={<BookAlert />}
+      title="อ่านกฎก่อนลงคิว"
+      description="กรุณาอ่านกฎและกดยอมรับก่อนกรอกข้อมูลลงคิว"
+      action={
+        <RulesDialog onAccept={() => setAgreed(true)}>
+          <Button type="button">
+            <BookAlert aria-hidden="true" /> อ่านกฎและดำเนินการต่อ
+          </Button>
+        </RulesDialog>
+      }
+    >
+      {children}
+    </ServiceGate>
   );
 }
 

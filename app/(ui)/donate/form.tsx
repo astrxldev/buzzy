@@ -20,6 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { AnimatedTestimonials } from "@/components/ui/animated-testimonials";
 import { getArtifactConfig } from "@/lib/api";
 import { uidRegex } from "@/lib/const";
 import { db } from "@/lib/db";
@@ -398,39 +399,99 @@ export default async function DonationForm({
           </FormChoice>
           <FormChoice value="pp">
             {artifactConfig.donatePromptpay ? (
-              <>
-                <div
-                  className={
-                    manual
-                      ? "flex w-full gap-2 pb-2"
-                      : "flex w-full flex-col gap-4 pb-2 sm:flex-row"
-                  }
-                >
-                  <DynamicPPQR />
+              <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,0.8fr)]">
+                <div className="grid min-w-0 items-center gap-6">
+                  <div className="grid min-w-0 items-center gap-6">
                   <div
                     className={
                       manual
-                        ? "relative flex shrink-0 flex-col"
-                        : "relative flex min-w-0 flex-col"
+                        ? "flex w-full gap-2 pb-2"
+                        : "flex w-fit min-w-0 max-w-full items-center justify-center justify-self-center gap-4 rounded-xl border bg-card/50 p-6 sm:gap-6 sm:p-8"
                     }
                   >
-                    <span className="text-sm font-bold">บัญชีรับโดเนท</span>
-                    <span className="text-sm text-muted-foreground">
-                      ผู้รับ: นาย พัชรพล พลพันธุ์
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      บัญชี: xxx-x-x8666-x
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      เลขที่อ้างอิง: 004999056945438
-                    </span>
-                    <DownloadButton />
+                    <DynamicPPQR />
+                    <div
+                      className={
+                        manual
+                          ? "relative flex shrink-0 flex-col"
+                          : "relative flex min-w-0 flex-col gap-1"
+                      }
+                    >
+                      <span className="text-sm font-bold">บัญชีรับโดเนท</span>
+                      <span className="text-sm text-muted-foreground">
+                        ผู้รับ: นาย พัชรพล พลพันธุ์
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        บัญชี: xxx-x-x8666-x
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        เลขที่อ้างอิง: 004999056945438
+                      </span>
+                      <DownloadButton />
+                    </div>
                   </div>
+                  <section
+                    aria-labelledby="mobile-banking-instructions"
+                    className="flex min-w-0 flex-col gap-3 sm:hidden"
+                  >
+                    <h3
+                      id="mobile-banking-instructions"
+                      className="text-sm font-semibold"
+                    >
+                      วิธีโอนผ่านแอปธนาคารและแนบสลิป
+                    </h3>
+                    <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+                      <li>
+                        ใส่จำนวนโดเนท แล้วกดดาวน์โหลด QR Code เพื่อบันทึกรูปลงมือถือ
+                      </li>
+                      <li>
+                        เปิดแอปธนาคาร เลือกสแกน QR แล้วเลือกรูป QR Code ที่บันทึกไว้
+                      </li>
+                      <li>
+                        ตรวจสอบชื่อผู้รับและยอดเงินก่อนยืนยันการโอน จากนั้นบันทึกสลิปที่มี QR
+                        Code
+                      </li>
+                      <li>
+                        กลับมาหน้านี้ แนบสลิปด้านล่าง แล้วกดโดเนท หากเปิดหน้านี้บนคอมพิวเตอร์
+                        ให้กดอัพโหลดสลิปจากมือถือ
+                      </li>
+                    </ol>
+                  </section>
+                  </div>
+                  <FormInput name="slip" label="แนบสลิป" className="min-w-0">
+                    <SlipUpload variant="dropzone" />
+                  </FormInput>
                 </div>
-                <FormInput name="slip">
-                  <SlipUpload />
-                </FormInput>
-              </>
+                <div className="min-w-0 rounded-xl border bg-card/50 p-4">
+                  <h3 className="mb-3 text-sm font-semibold">โอนและส่งสลิปยังไง?</h3>
+                  <AnimatedTestimonials
+                    compact
+                    testimonials={[
+                      {
+                        name: "1. เตรียมยอดและ QR",
+                        designation: "เริ่มจากเลือกจำนวนโดเนท",
+                        quote:
+                          "ใส่จำนวนเงินในฟอร์ม แล้วดาวน์โหลด QR Code เพื่อใช้สแกนจ่ายผ่านแอปธนาคาร",
+                        src: "/assets/promptpay.jpg",
+                      },
+                      {
+                        name: "2. โอนผ่านธนาคาร",
+                        designation: "เช็กข้อมูลก่อนยืนยัน",
+                        quote:
+                          "เปิดแอปธนาคาร เลือกสแกน QR จากรูป ตรวจชื่อผู้รับและยอดเงินให้ถูกต้องก่อนโอน",
+                        src: "/assets/promptpay_full.jpg",
+                      },
+                      {
+                        name: "3. แนบสลิป",
+                        designation: "ยืนยันโดเนทให้เรียบร้อย",
+                        quote:
+                          "บันทึกสลิปหลังโอน กลับมาแนบในช่องอัพโหลด แล้วกดปุ่มโดเนทเพื่อส่งรายการ",
+                        src: "/assets/tmn.webp",
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
             ) : (
               <div className="flex gap-2">
                 <CircleX className="text-red-500" />{" "}

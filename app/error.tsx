@@ -67,6 +67,7 @@ export default function ErrorPage({
             <Image
               src={Dottore}
               alt="Dottore"
+              loading="eager"
               className="vintage-filter h-64 w-64 bg-gray-300"
             />
           </div>

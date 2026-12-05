@@ -1,9 +1,16 @@
 import { eq, isNotNull, sql } from "drizzle-orm";
 import {
   BookAlert,
+  BookOpen,
+  CircleCheck,
   CircleDollarSign,
+  CirclePause,
+  ListOrdered,
+  LockKeyhole,
   PencilIcon,
   SendHorizonal,
+  TicketCheck,
+  UsersRound,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -17,10 +24,10 @@ import {
   QueueAvailability,
   ServiceInfo,
 } from "@/components/public-service";
+import { ServiceGate } from "@/components/service-gate";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { getArtifactConfig } from "@/lib/api";
@@ -67,17 +74,60 @@ export default async function ArtifactFormPage({
 
   const full = config.limit >= 0 && count >= config.limit;
   const closed = !editing && !q && (config.locked || full);
+  const QueueStatusIcon = config.locked
+    ? LockKeyhole
+    : full
+      ? CirclePause
+      : CircleCheck;
+  const queueStatusColor = config.locked
+    ? "text-rose-600 dark:text-rose-400"
+    : full
+      ? "text-amber-600 dark:text-amber-400"
+      : "text-emerald-600 dark:text-emerald-400";
 
   return (
     <QueueAvailability closed={closed} full={full}>
+    <ServiceGate
+      blocked={!!q && !editing}
+      icon={<TicketCheck />}
+      title="คิวของคุณคือหมายเลข"
+      description={
+        <span aria-live="polite" className="text-5xl font-bold text-foreground">
+          {q?.queue}
+        </span>
+      }
+      action={q && (
+        q.edits < 5 && !q.checked ? (
+          <Button variant="outline" asChild>
+            <Link href={`?edit=${q.editToken}`}>
+              <PencilIcon /> แก้ไขข้อมูล
+            </Link>
+          </Button>
+        ) : (
+          <Button variant="outline" disabled>
+            <PencilIcon /> แก้ไม่ได้แล้ว
+          </Button>
+        )
+      )}
+    >
+    <Disclaimer bypass={!!editing || !!q || closed}>
     <PublicService
       contentFirst
       title="เสือกไอดีชาวบ้าน"
       description="ลงคิวดูอาร์ติแฟกต์เกนชินในไลฟ์สตรีม เลือกตัวละครและฝากคำถามที่อยากให้บัซช่วยดู"
       logo={banner}
       aside={
-        <>
-          <ServiceInfo title="กฎการลงคิว">
+        <div className="flex flex-col gap-6 [&>div+div]:pt-0">
+          <ServiceInfo
+            title={
+              <>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <BookOpen className="size-4" aria-hidden="true" />
+                </span>
+                กฎการลงคิว
+              </>
+            }
+          >
             <p>คิวฟรีดูให้หนึ่งตัวละคร และเริ่มลงคิวใหม่ทุกครั้งหลังจบสตรีม</p>
             <RulesDialog>
               <Button variant="destructive" type="button">
@@ -86,62 +136,38 @@ export default async function ArtifactFormPage({
             </RulesDialog>
             <Button variant="outline" asChild>
               <Link href="/donate">
-                <CircleDollarSign /> โดเนทลัดคิว
+                <CircleDollarSign aria-hidden="true" /> โดเนทลัดคิว
               </Link>
             </Button>
           </ServiceInfo>
-          <ServiceInfo title="สถานะคิว">
-            <p className="text-lg font-semibold text-foreground">
+          <ServiceInfo
+            title={
+              <>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                  <ListOrdered className="size-4" aria-hidden="true" />
+                </span>
+                สถานะคิว
+              </>
+            }
+          >
+            <p className={`flex items-center gap-2 text-lg font-semibold ${queueStatusColor}`}>
+              <QueueStatusIcon className="size-5 shrink-0" aria-hidden="true" />
               {config.locked
-                ? "ปิดรับคิวชั่วคราว"
+                ? "ปิดรับแล้ว"
                 : config.limit >= 0 && count >= config.limit
                   ? "คิวเต็มแล้ว"
                   : "เปิดรับคิว"}
             </p>
-            <p>
-              ขณะนี้มี {count} คิว / {config.limit < 0 ? "ไม่จำกัด" : `${config.limit} คิว`}
+            <p className="flex items-start gap-2">
+              <UsersRound className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>ขณะนี้มี <span className="font-semibold text-foreground">{count}</span> คิว / {config.limit < 0 ? "ไม่จำกัด" : `${config.limit} คิว`}</span>
             </p>
             {editing && <p>กำลังแก้ไขข้อมูลคิวของคุณ</p>}
           </ServiceInfo>
-        </>
+        </div>
       }
     >
       <div className="flex min-w-0 flex-col gap-6 w-full">
-        {editing ? (
-          ""
-        ) : q ? (
-          <div
-            aria-live="polite"
-            className="flex flex-col items-start gap-4 border-b pb-6"
-          >
-            <div className="flex flex-col items-center gap-1">
-              <span className="text-3xl font-bold">คิวของคุณคือหมายเลข</span>
-              <span className="text-5xl font-bold">{q.queue}</span>
-            </div>
-            {q.edits < 5 && !q.checked ? (
-              <SimpleTooltip text="แก้ไข">
-                <Button variant="outline" asChild>
-                  <Link href={`?edit=${q.editToken}`}>
-                    <PencilIcon /> แก้ไขข้อมูล
-                  </Link>
-                </Button>
-              </SimpleTooltip>
-            ) : (
-              <Button variant="outline" disabled>
-                <PencilIcon />
-                แก้ไม่ได้แล้ว
-              </Button>
-            )}
-          </div>
-        ) : null}
-          <Disclaimer
-            bypass={
-              !!editing ||
-              !!q ||
-              config.locked ||
-              (config.limit >= 0 && count >= config.limit)
-            }
-          >
             <fieldset
               disabled={
                 !editing &&
@@ -247,9 +273,6 @@ export default async function ArtifactFormPage({
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <Kbd>
-                      {count} / {config.limit < 0 ? "∞" : config.limit} คิว
-                    </Kbd>
                     <SimpleTooltip text="ส่งเลยจัฟลูกพี่">
                       <ActionButton
                         type="submit"
@@ -270,11 +293,12 @@ export default async function ArtifactFormPage({
                 </div>
               </ArtifactFormWrapper>
             </fieldset>
-          </Disclaimer>
       </div>
       {sid && !q && <ClearCookie />}
       <WarningDialog />
     </PublicService>
+    </Disclaimer>
+    </ServiceGate>
     </QueueAvailability>
   );
 }

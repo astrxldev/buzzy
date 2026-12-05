@@ -1,3 +1,4 @@
+import { ListX, LockKeyhole } from "lucide-react";
 import type { StaticImageData } from "next/image";
 import Image from "next/image";
 import type { ReactNode } from "react";
@@ -58,12 +59,16 @@ export function ServiceInfo({
   title,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 border-t pt-6">
-      <h2 className="text-base font-semibold">{title}</h2>
+    // <div className="flex min-w-0 flex-col gap-3 border-t pt-6">
+    <div className="flex min-w-0 flex-col gap-3 pt-6">
+      <h2 className="flex items-center gap-2 text-base font-semibold leading-none">
+        {title}
+        <span className="mt-1 h-px flex-1 bg-border" aria-hidden="true" />
+      </h2>
       <div className="min-w-0 flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
         {children}
       </div>
@@ -83,7 +88,8 @@ export function QueueAvailability({
   return (
     <ServiceGate
       blocked={closed}
-      title={full ? "คิวเต็มแล้ว" : "ปิดรับคิวชั่วคราว"}
+      icon={full ? <ListX /> : <LockKeyhole />}
+      title={full ? "คิวเต็มแล้ว" : "ปิดรับแล้ว"}
       description="ยังไม่สามารถลงคิวเพิ่มได้ กรุณารอเปิดรับคิวอีกครั้ง"
     >
       {children}

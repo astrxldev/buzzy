@@ -1,7 +1,13 @@
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: yes maam */
 "use client";
 
-import { FileSearch2, RefreshCw, TabletSmartphone, X } from "lucide-react";
+import {
+  FileSearch2,
+  RefreshCw,
+  ScanQrCode,
+  TabletSmartphone,
+  X,
+} from "lucide-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { b2sClient } from "@/app/(ui)/admin/cdn/table";
 import { VirtualizedComboBox } from "@/components/combobox";
@@ -29,7 +35,12 @@ import { cn } from "@/lib/utils";
 import { ActionButton } from "@/components/action-button";
 import { retrieveMobileUpload, startMobileUpload } from "./api";
 import { sse } from "@/lib/db/sse-endpoints";
-import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import QRCode from "react-qr-code";
 import { Status, StatusIndicator } from "@/components/ui/status";
 
@@ -98,11 +109,14 @@ export function ServiceSelect({
 export function SlipUpload({
   value: externalValue,
   onValueChange,
+  variant = "button",
 }: {
   value?: File | null | undefined;
   onValueChange?: (value: File | null) => void;
+  variant?: "button" | "dropzone";
 }) {
   const ref = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
   const [value, setValue] = useState<File | undefined | null>(externalValue);
   const [muUploadKey, setMuUploadKey] = useState<string>();
   const [muState, setMuState] = useState<"waiting" | "connected" | "completed">(
@@ -186,45 +200,95 @@ export function SlipUpload({
   }
 
   return (
-    <div className="flex flex-col">
-      <Button
-        onClick={isSelected ? undefined : () => ref.current?.click()}
-        className={cn(
-          "w-full justify-between",
-          isSelected && "text-emerald-300!",
-        )}
-        variant="outline"
-        type="button"
-      >
-        {isSelected ? (
-          <span
-            onClick={isSelected ? choose : undefined}
-            className="min-w-0 truncate"
-          >
-            {value.name} <Kbd>{b2sClient(Number(value.size))}</Kbd>
+    <div
+      className={cn("flex min-w-0 flex-col", variant === "dropzone" && "gap-4")}
+    >
+      {variant === "dropzone" && !isSelected ? (
+        <Button
+          type="button"
+          variant="outline"
+          className={cn(
+            "h-auto min-h-36 w-full flex-col gap-2 whitespace-normal rounded-xl border-2 border-dashed px-3 py-5",
+            dragging && "border-primary bg-accent",
+          )}
+          onClick={choose}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={(event) => {
+            if (
+              !event.currentTarget.contains(event.relatedTarget as Node | null)
+            )
+              setDragging(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            const file = event.dataTransfer.files[0];
+            if (!file || !file.type.startsWith("image/")) return;
+            setValue(file);
+            onValueChange?.(file);
+          }}
+        >
+          <ScanQrCode className="size-8!" aria-hidden="true" />
+          <span className="flex flex-col gap-1 text-center">
+            <span className="text-sm font-semibold">
+              คลิก/ลากวาง เพื่ออัพโหลดสลิปการโอน
+            </span>
+            <span className="text-xs text-muted-foreground">
+              ต้องเป็นสลิปที่มี QR Code ในรูปเท่านั้น
+            </span>
           </span>
-        ) : (
-          "อัพโหลดสลิปโอนเงิน"
-        )}
-        {isSelected ? (
-          <SimpleTooltip text="Unselect">
-            <X
-              className="pointer-events-auto! hover:text-red-500"
-              onClick={() => {
-                setValue(null);
-                onValueChange?.(null);
-              }}
-            />
-          </SimpleTooltip>
-        ) : (
-          <FileSearch2 />
-        )}
-      </Button>
-      <div className="-mt-1 hidden justify-end md:flex">
+        </Button>
+      ) : (
+        <Button
+          onClick={isSelected ? undefined : () => ref.current?.click()}
+          className={cn(
+            "w-full justify-between",
+            isSelected && "text-emerald-300!",
+          )}
+          variant="outline"
+          type="button"
+        >
+          {isSelected ? (
+            <span
+              onClick={isSelected ? choose : undefined}
+              className="min-w-0 truncate"
+            >
+              {value.name} <Kbd>{b2sClient(Number(value.size))}</Kbd>
+            </span>
+          ) : (
+            "อัพโหลดสลิปโอนเงิน"
+          )}
+          {isSelected ? (
+            <SimpleTooltip text="Unselect">
+              <X
+                className="pointer-events-auto! hover:text-red-500"
+                onClick={() => {
+                  setValue(null);
+                  onValueChange?.(null);
+                }}
+              />
+            </SimpleTooltip>
+          ) : (
+            <FileSearch2 />
+          )}
+        </Button>
+      )}
+      <div
+        className={
+          variant === "dropzone" ? "flex" : "-mt-1 hidden justify-end md:flex"
+        }
+      >
         <ActionButton
           action={mobileUpload}
-          variant="link"
-          className="text-primary-foreground"
+          variant={variant === "dropzone" ? "outline" : "link"}
+          className={
+            variant === "dropzone"
+              ? "min-h-11 w-full rounded-full"
+              : "text-primary-foreground"
+          }
           type="button"
           text="อัพโหลดสลิปจากมือถือ"
         >
@@ -241,6 +305,7 @@ export function SlipUpload({
           const file = ref.current?.files?.[0] || null;
           setValue(file);
           onValueChange?.(file);
+          if (ref.current) ref.current.value = "";
         }}
       />
       <Dialog
@@ -248,8 +313,8 @@ export function SlipUpload({
         onOpenChange={(state) => state || muReject?.("user abort")}
       >
         <DialogContent>
-          <DialogHeader className="font-semibold">
-            อัพโหลดสลิปจากมือถือ
+          <DialogHeader>
+            <DialogTitle>อัพโหลดสลิปจากมือถือ</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col items-center gap-5 py-10">
             <div className="rounded-xl bg-white p-4">

@@ -1,15 +1,25 @@
 import type { ReactNode } from "react";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 export function ServiceGate({
   blocked,
   title,
   description,
+  icon,
   action,
   children,
 }: {
   blocked: boolean;
   title: string;
-  description: string;
+  description: ReactNode;
+  icon?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
 }) {
@@ -24,16 +34,23 @@ export function ServiceGate({
       </div>
       {blocked && (
         <div className="absolute inset-0 flex items-center justify-center px-4">
-          <section
+          <Empty
             aria-label={title}
-            className="flex w-full max-w-sm flex-col gap-4 bg-background/95 p-6 text-center"
+            className="max-w-sm bg-background/95"
           >
-            <h2 className="text-xl font-semibold">{title}</h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {description}
-            </p>
-            {action}
-          </section>
+            <EmptyHeader>
+              {icon && (
+                <EmptyMedia variant="icon" aria-hidden="true">
+                  {icon}
+                </EmptyMedia>
+              )}
+              <EmptyTitle role="heading" aria-level={2}>
+                {title}
+              </EmptyTitle>
+              <EmptyDescription>{description}</EmptyDescription>
+            </EmptyHeader>
+            {action && <EmptyContent>{action}</EmptyContent>}
+          </Empty>
         </div>
       )}
     </div>

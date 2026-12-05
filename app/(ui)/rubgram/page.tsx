@@ -153,7 +153,7 @@ export default async function EndgamePage({
                       ? "ยืนยันคิวแล้ว"
                       : "รอชำระเงิน"
                     : config.locked
-                      ? "ปิดรับคิวชั่วคราว"
+                      ? "ปิดรับแล้ว"
                       : config.full
                         ? "คิวเต็มแล้ว"
                         : "เปิดรับคิว"}

@@ -84,6 +84,7 @@ export function DiscordLoginGate({
   return (
     <ServiceGate
       blocked={!authenticated && !bypass}
+      icon={<LogIn />}
       title="เข้าสู่ระบบเพื่อใช้บริการรับกรรม"
       description="หากต้องการลงคิว ให้ล็อกอินด้วย Discord ก่อน"
       action={<DiscordLoginButton />}

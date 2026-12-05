@@ -41,15 +41,15 @@ export function DynamicPPQR() {
       <TooltipTrigger asChild>
         {form.values.amount ? (
           current === form.values.amount ? (
-            <div className="shrink-0 rounded bg-white p-1">
-              <QRCode value={qrcode} size={128 - 8} />
+            <div className="w-2/5 min-w-0 max-w-48 shrink-0 rounded bg-white p-2">
+              <QRCode value={qrcode} size={256} className="h-auto w-full" />
             </div>
           ) : (
-            <div className="size-32 shrink-0 animate-pulse overflow-hidden rounded">
+            <div className="w-2/5 min-w-0 max-w-48 shrink-0 animate-pulse overflow-hidden rounded">
               <Image
                 src={PromptpayImage}
                 alt="Promptpay QR Code"
-                className="max-w-32 shrink-0 rounded blur-md"
+                className="h-auto w-full rounded blur-md"
               />
             </div>
           )
@@ -57,7 +57,7 @@ export function DynamicPPQR() {
           <Image
             src={PromptpayImage}
             alt="Promptpay QR Code"
-            className="max-w-32 shrink-0 rounded"
+            className="h-auto w-2/5 min-w-0 max-w-48 shrink-0 rounded"
           />
         )}
       </TooltipTrigger>

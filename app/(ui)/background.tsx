@@ -40,33 +40,38 @@ export function BackgroundProvider() {
   const [current, setCurrent] = useState<string | StaticImport>(background);
 
   return (
-    <>
-      <Image
-        src={background}
-        alt="Background Swap"
-        className={cn(
-          "fixed top-0 left-0 z-[-1] h-fit min-h-dvh w-full object-cover opacity-0",
-          transitioning && "opacity-40 transition-opacity duration-500",
-        )}
-        onLoad={() => {
-          if (background === current) return;
-          setTransitioning(true);
-        }}
-        onTransitionEnd={() => {
-          if (!transitioning) return;
-          setCurrent(background);
-          setTransitioning(false);
-        }}
-      />
-      <Image
-        src={current}
-        alt="Background Current"
-        className={cn(
-          "fixed top-0 left-0 z-[-1] h-fit min-h-dvh w-full object-cover opacity-40",
-          transitioning && "opacity-0 transition-opacity duration-500",
-        )}
-      />
-      {transitioning || <StarsRenderer mask={mask} />}
-    </>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-black"
+    >
+      <div className="absolute inset-0 scale-110 blur-2xl brightness-[0.5]">
+        <Image
+          src={background}
+          alt="Background Swap"
+          className={cn(
+            "fixed top-0 left-0 z-[-1] h-fit min-h-dvh w-full object-cover opacity-0",
+            transitioning && "opacity-40 transition-opacity duration-500",
+          )}
+          onLoad={() => {
+            if (background === current) return;
+            setTransitioning(true);
+          }}
+          onTransitionEnd={() => {
+            if (!transitioning) return;
+            setCurrent(background);
+            setTransitioning(false);
+          }}
+        />
+        <Image
+          src={current}
+          alt="Background Current"
+          className={cn(
+            "fixed top-0 left-0 z-[-1] h-fit min-h-dvh w-full object-cover opacity-40",
+            transitioning && "opacity-0 transition-opacity duration-500",
+          )}
+        />
+        {transitioning || <StarsRenderer mask={mask} />}
+      </div>
+    </div>
   );
 }

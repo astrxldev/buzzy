@@ -27,16 +27,15 @@ function controls() {
 test("Artifact rules gate keeps registration inert until accepted", () => {
   updated = false;
   const html = renderToStaticMarkup(<Disclaimer>{controls()}</Disclaimer>);
-  expect(html).toContain('disabled=""');
+  expect(html).not.toContain('disabled=""');
   expect(html).toContain('inert=""');
   expect(html).toContain("อ่านกฎและดำเนินการต่อ");
 });
 test("Artifact requires rules acceptance even after an update", () => {
   updated = true;
   const html = renderToStaticMarkup(<Disclaimer>{controls()}</Disclaimer>);
-  expect(html).toContain('disabled=""');
+  expect(html).not.toContain('disabled=""');
   expect(html).toContain('inert=""');
-  expect(html).toContain("ขั้นตอนที่ 1: อ่านกฎก่อนลงคิว");
 });
 test("Artifact editing can bypass the initial rules gate", () => {
   updated = false;

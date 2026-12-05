@@ -3,6 +3,7 @@ import { ViewTransition } from "react";
 import { Toaster } from "sonner";
 import { PublicShell } from "@/components/public-shell";
 import Providers, { VersionCheck } from "../client";
+import { BackgroundProvider } from "./background";
 import { Navbar } from "./navbar";
 
 const anuphan = Anuphan({
@@ -18,6 +19,7 @@ export default async function UiLayout({
   return (
     <>
       <Providers>
+        <BackgroundProvider />
         <PublicShell>
           <ViewTransition>{children}</ViewTransition>
         </PublicShell>

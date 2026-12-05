@@ -3,11 +3,8 @@
 import {
   ArrowUpRight,
   BookOpen,
-  Feather,
   Heart,
   Home,
-  LoaderPinwheel,
-  Table,
   Trophy,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -23,6 +20,7 @@ import {
 } from "react";
 import Banner from "#/banner_t.webp";
 import SiteIcon from "#/favicon.webp";
+import ArtifactIcon from "#/icon/artifact-sidebar.webp";
 import {
   Sidebar,
   SidebarContent,
@@ -45,19 +43,24 @@ const services = [
     href: "/artifact",
     label: "เสือกไอดีชาวบ้าน",
     short: "อาร์ติแฟกต์",
-    icon: Feather,
+    icon: "/icon/artifact-sidebar.webp",
   },
   {
     href: "/rubgram",
     label: "รับกรรมแทนทางบ้าน",
     short: "รับกรรม",
-    icon: LoaderPinwheel,
+    icon: "/icon/genshin-handbook.png",
   },
-  { href: "/donate", label: "โดเนทขึ้นจอ", short: "โดเนท", icon: Heart },
+  {
+    href: "/tl",
+    label: "จัดเทียร์ลิสต์",
+    short: "เทียร์ลิสต์",
+    icon: "/icon/genshin-characters.png",
+  },
 ];
 const more = [
+  { href: "/donate", label: "โดเนทขึ้นจอ", icon: Heart },
   { href: "/donate/top", label: "อันดับผู้สนับสนุน", icon: Trophy },
-  { href: "/tl", label: "จัดเทียร์ลิสต์", icon: Table },
   { href: "/guide", label: "ไกด์ตัวละคร", icon: BookOpen },
   {
     href: "https://guide.sudloh.com/commission",
@@ -68,6 +71,7 @@ const more = [
 export function isPublicShellRoute(path: string) {
   return (
     ["/", "/artifact", "/rubgram", "/donate", "/donate/top"].includes(path) ||
+    /^\/tl(?:\/[^/]+)?$/.test(path) ||
     /^\/donate\/slip\/[^/]+$/.test(path)
   );
 }
@@ -81,7 +85,11 @@ function Navigation({ pathname }: { pathname: string }) {
   } | null>(null);
   const activeHref =
     [...services, ...more].find((item) => item.href === pathname)?.href ??
-    (pathname.startsWith("/donate/") ? "/donate" : undefined);
+    (pathname.startsWith("/donate/")
+      ? "/donate"
+      : pathname.startsWith("/tl/")
+        ? "/tl"
+        : undefined);
   useLayoutEffect(() => {
     const nav = navigation.current;
     if (!nav || isMobile) return;
@@ -170,7 +178,28 @@ function Navigation({ pathname }: { pathname: string }) {
                             : undefined
                       }
                     >
-                      <item.icon />
+                      {item.href === "/artifact" ? (
+                        <Image
+                          src={ArtifactIcon}
+                          alt=""
+                          width={16}
+                          height={16}
+                          className="size-4 shrink-0 mix-blend-multiply dark:invert dark:mix-blend-screen"
+                        />
+                      ) : typeof item.icon === "string" ? (
+                        <span
+                          aria-hidden="true"
+                          className="size-4 shrink-0 bg-current"
+                          style={{
+                            maskImage: `url(${item.icon})`,
+                            maskSize: "contain",
+                            maskPosition: "center",
+                            maskRepeat: "no-repeat",
+                          }}
+                        />
+                      ) : (
+                        <item.icon />
+                      )}
                       <span>{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -225,7 +254,11 @@ export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const trigger = useRef<HTMLButtonElement>(null);
   if (!isPublicShellRoute(pathname)) return children;
-  const current = [...services, ...more].find((item) => item.href === pathname);
+  const current = [...services, ...more].find(
+    (item) =>
+      item.href === pathname ||
+      (item.href === "/tl" && pathname.startsWith("/tl/")),
+  );
   return (
     <SidebarProvider>
       <a
@@ -238,7 +271,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
         <Navigation pathname={pathname} />
       </Sidebar>
       <div className="public-shell flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b bg-background">
+        <header className="sticky top-0 z-40 border-b bg-background/60 backdrop-blur-xl">
           <div className="flex h-16 items-center gap-3 px-4">
             <PublicSidebarToggle trigger={trigger} />
             <Link
@@ -277,14 +310,14 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 aria-current={
                   pathname === item.href
                     ? "page"
-                    : item.href === "/donate" && pathname.startsWith("/donate/")
+                    : item.href === "/tl" && pathname.startsWith("/tl/")
                       ? "location"
                       : undefined
                 }
                 className={cn(
                   "flex min-h-12 items-center justify-center border-b-2 text-xs",
                   pathname === item.href ||
-                    (item.href === "/donate" && pathname.startsWith("/donate/"))
+                    (item.href === "/tl" && pathname.startsWith("/tl/"))
                     ? "border-primary text-foreground"
                     : "border-transparent text-muted-foreground",
                 )}

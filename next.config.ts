@@ -36,6 +36,7 @@ export default {
     localPatterns: [
       { pathname: "/api/card/*" },
       { pathname: "/api/slip/*" },
+      { pathname: "/icon/*" },
       {
         pathname: "/cdn/*",
       },

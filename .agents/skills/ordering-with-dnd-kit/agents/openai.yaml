@@ -1,0 +1,3 @@
+interface:
+  display_name: "Ordering with Dnd Kit"
+  short_description: "Build sortable interfaces with dnd-kit"

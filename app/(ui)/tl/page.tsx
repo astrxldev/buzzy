@@ -2,13 +2,11 @@ import { and, eq, getTableColumns, not, sql } from "drizzle-orm";
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import TierlistLogo from "#/logos/tierlist.webp";
-import { HorizontalDiv } from "@/components/horizontal";
 import Image from "@/components/image";
-import { SimpleTooltip } from "@/components/tooltip";
-import { ScrollBar } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { tierlistTypes, tierlistVersions } from "@/lib/db/schema";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "จัดเทียร์ลิสต์",
@@ -44,63 +42,71 @@ export default async function TierlistSelectionPage() {
     .orderBy(tierlistTypes.id);
 
   return (
-    <div className="mx-2 flex min-h-full max-w-full flex-col justify-center gap-2">
-      <center className="mb-2">
-        <Link href="/">
-          <Image
-            src={TierlistLogo}
-            alt="Tierlist"
-            className="w-1/2 sm:w-96"
-            width={200}
-            height={100}
-            fetchPriority="high"
-          />
-        </Link>
-      </center>
+    <div className="flex min-w-0 flex-col gap-6">
       {vers.map((t) => (
-        <div className="flex flex-col gap-1" key={t.id}>
-          <Link href={`/tl/${t.id}`} className="w-fit text-4xl font-bold">
-            <div className="flex items-center gap-2">
-              <div className="rounded-md border bg-[#2228] px-2 py-1">
-                {t.name}
-                <span className="ml-2 text-sm text-muted-foreground">
-                  {t.mode}
-                </span>
-              </div>
-              <SimpleTooltip text="ดูเทียร์ลิสต์ของคอนเทนต์นี้ทั้งหมด">
-                <span className="absolute right-0 m-8 ml-2 text-sm font-normal text-blue-400 hover:underline ">
-                  ดูทั้งหมด
-                  <ArrowRight className="inline-block size-4" />
-                </span>
-              </SimpleTooltip>
+        <div className="flex min-w-0 flex-col gap-3" key={t.id}>
+          <Link href={`/tl/${t.id}`} className="w-fit text-2xl font-bold">
+            <div>
+              {t.name}
+              <span className="ml-2 text-sm text-muted-foreground">
+                {t.mode}
+              </span>
             </div>
           </Link>
-          <HorizontalDiv>
-            <div className="flex max-w-full gap-2">
-              {t.versions.map((e) => (
-                <Link href={`/tl/${t.id}/${e.id}`} key={e.id}>
-                  {e.image ? (
-                    <div className="relative aspect-video w-60 rounded-sm border">
-                      <Image
-                        src={`/cdn/${e.image}`}
-                        alt={e.name}
-                        fill
-                        className="rounded-sm border bg-primary object-cover"
-                      />
-                      <div className="absolute bottom-0 flex w-full justify-center rounded-b-sm bg-black/50 py-1">
-                        {e.name}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex aspect-video w-60 items-center justify-center rounded-sm border bg-[#1118] text-4xl font-bold backdrop-blur-xl">
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {t.versions.slice(0, 8).map((e, index) => (
+              <Link
+                href={`/tl/${t.id}/${e.id}`}
+                key={e.id}
+                className={cn(
+                  "min-w-0",
+                  index < (t.versions.length > 4 ? 3 : 4) ? "block" : "hidden",
+                  index < (t.versions.length > 6 ? 5 : 6)
+                    ? "sm:block"
+                    : "sm:hidden",
+                  index < (t.versions.length > 8 ? 7 : 8)
+                    ? "lg:block"
+                    : "lg:hidden",
+                )}
+              >
+                {e.image ? (
+                  <div className="relative aspect-video w-full rounded-sm border">
+                    <Image
+                      src={`/cdn/${e.image}`}
+                      alt={e.name}
+                      fill
+                      className="rounded-sm border bg-primary object-cover"
+                    />
+                    <div className="absolute bottom-0 w-full truncate rounded-b-sm bg-black/50 px-2 py-1 text-center">
                       {e.name}
                     </div>
-                  )}
+                  </div>
+                ) : (
+                  <div className="flex aspect-video w-full items-center justify-center rounded-sm border bg-[#1118] px-2 text-xl font-bold backdrop-blur-xl">
+                    <span className="truncate">{e.name}</span>
+                  </div>
+                )}
+              </Link>
+            ))}
+            {t.versions.length > 4 && (
+              <Button
+                asChild
+                variant="outline"
+                className={cn(
+                  "aspect-video h-auto w-full min-w-0 rounded-sm",
+                  t.versions.length > 8
+                    ? "flex"
+                    : t.versions.length > 6
+                      ? "flex lg:hidden"
+                      : "flex sm:hidden",
+                )}
+              >
+                <Link href={`/tl/${t.id}`}>
+                  ดูเพิ่มเติม <ArrowRight data-icon="inline-end" />
                 </Link>
-              ))}
-            </div>
-            <ScrollBar orientation="horizontal" />
-          </HorizontalDiv>
+              </Button>
+            )}
+          </div>
         </div>
       ))}
     </div>

@@ -28,9 +28,6 @@ export default function DonatePage() {
       }
     >
       <div className="flex min-w-0 flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">ส่งโดเนท</h2>
-        </div>
         <div className="min-w-0">
           <DonationForm />
         </div>
