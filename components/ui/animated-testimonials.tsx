@@ -54,7 +54,7 @@ export const AnimatedTestimonials = ({
         }`}
       >
         <div>
-          <div className={`relative w-full ${compact ? "h-40" : "h-80"}`}>
+          <div className={`relative w-full ${compact ? "aspect-square" : "h-80"}`}>
             <AnimatePresence>
               {testimonials.map((testimonial, index) => (
                 <motion.div
