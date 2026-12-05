@@ -297,7 +297,10 @@ export function PublicShell({ children }: { children: ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="w-full max-w-6xl flex-1 px-4 py-4 md:py-6"
+          className={cn(
+            "mx-auto w-full max-w-7xl flex-1 px-4 py-4 md:py-6 lg:px-8",
+            pathname === "/" && "lg:py-10",
+          )}
         >
           {children}
         </main>

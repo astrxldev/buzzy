@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ServiceGate } from "@/components/service-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,39 +74,22 @@ function DiscordLoginButton() {
 
 export function DiscordLoginGate({
   authenticated,
+  bypass = false,
   children,
 }: {
   authenticated: boolean;
+  bypass?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="relative min-h-[60svh]">
-      <div
-        inert={!authenticated}
-        aria-hidden={!authenticated ? true : undefined}
-        className={cn(
-          !authenticated && "pointer-events-none select-none blur-sm",
-        )}
-      >
-        {children}
-      </div>
-      {!authenticated && (
-        <div className="absolute inset-0 flex items-center justify-center px-4">
-          <section
-            aria-labelledby="discord-login-title"
-            className="flex w-full max-w-sm flex-col gap-4 bg-background/95 p-6 text-center"
-          >
-            <h1 id="discord-login-title" className="text-xl font-semibold">
-              เข้าสู่ระบบเพื่อใช้บริการรับกรรม
-            </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              หากต้องการลงคิว ให้ล็อกอินด้วย Discord ก่อน
-            </p>
-            <DiscordLoginButton />
-          </section>
-        </div>
-      )}
-    </div>
+    <ServiceGate
+      blocked={!authenticated && !bypass}
+      title="เข้าสู่ระบบเพื่อใช้บริการรับกรรม"
+      description="หากต้องการลงคิว ให้ล็อกอินด้วย Discord ก่อน"
+      action={<DiscordLoginButton />}
+    >
+      {children}
+    </ServiceGate>
   );
 }
 

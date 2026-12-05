@@ -1,6 +1,7 @@
 import type { StaticImageData } from "next/image";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { ServiceGate } from "@/components/service-gate";
 
 export function PublicService({
   title,
@@ -67,5 +68,25 @@ export function ServiceInfo({
         {children}
       </div>
     </div>
+  );
+}
+
+export function QueueAvailability({
+  closed,
+  full,
+  children,
+}: {
+  closed: boolean;
+  full: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ServiceGate
+      blocked={closed}
+      title={full ? "คิวเต็มแล้ว" : "ปิดรับคิวชั่วคราว"}
+      description="ยังไม่สามารถลงคิวเพิ่มได้ กรุณารอเปิดรับคิวอีกครั้ง"
+    >
+      {children}
+    </ServiceGate>
   );
 }
