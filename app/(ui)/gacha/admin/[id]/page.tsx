@@ -55,7 +55,7 @@ export default async function GachaSubmissionView({
             <CardDescription>
               Server: <b className="text-primary-foreground">{server}</b>
               <br />
-              ตู้กาชา:{" "}
+              ตัวละคร:{" "}
               <b className="text-primary-foreground">{entry.bannerLabel}</b>
               {entry.rollCount !== null && (
                 <>

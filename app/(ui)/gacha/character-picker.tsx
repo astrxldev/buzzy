@@ -9,14 +9,14 @@ import {
   MultiSelectValue,
 } from "@/components/ui/multi-select";
 
-export function GachaBannerPicker({
-  banners,
-  name = "banner",
+export function GachaCharacterPicker({
+  options,
+  name = "character",
   id,
   value,
   onValueChange,
 }: {
-  banners: { value: string; label: string }[];
+  options: { value: string; label: string }[];
   name?: string;
   id?: string;
   value?: string[] | string;
@@ -28,14 +28,20 @@ export function GachaBannerPicker({
   return (
     <>
       <MultiSelect values={selected} onValuesChange={onValueChange}>
-        <MultiSelectTrigger id={id} className="w-full">
-          <MultiSelectValue placeholder="เลือกตู้กาชา" overflowBehavior="cutoff" />
+        <MultiSelectTrigger
+          id={id}
+          className="w-full bg-transparent! hover:bg-accent!"
+        >
+          <MultiSelectValue
+            placeholder="เลือกตัวละคร"
+            overflowBehavior="cutoff"
+          />
         </MultiSelectTrigger>
         <MultiSelectContent
-          search={{ placeholder: "ค้นหาตู้กาชา", emptyMessage: "ไม่พบตู้กาชา" }}
+          search={{ placeholder: "ค้นหาตัวละคร", emptyMessage: "ไม่พบตัวละคร" }}
         >
           <MultiSelectGroup>
-            {banners.map(({ value, label }) => (
+            {options.map(({ value, label }) => (
               <MultiSelectItem
                 key={value}
                 value={value}

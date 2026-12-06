@@ -13,7 +13,7 @@ import {
 } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
 import { getDiscordSession } from "../rubgram/api";
-import { getBannerSelection } from "./catalog";
+import { getCharacterSelection } from "./catalog";
 import { readRollCount } from "./roll-count";
 
 export async function submitGacha(_: string, data: FormData) {
@@ -35,7 +35,7 @@ export async function submitGacha(_: string, data: FormData) {
   const rollCount = readRollCount(data);
   if (rollCount === undefined) return "กรุณากรอกจำนวนโรลเป็นจำนวนเต็มบวก";
 
-  const selection = await getBannerSelection(data);
+  const selection = await getCharacterSelection(data);
   const error = await db.transaction(async (tx) => {
     const [settings] = await tx
       .select()

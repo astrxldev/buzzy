@@ -26,7 +26,7 @@ import { Watcher } from "../rubgram/admin/client";
 import { SubmissionListModal, WelcomeScreening } from "../rubgram/client";
 import { RulesDialog } from "../rubgram/rules";
 import { cancelOwnGachaEntry } from "./actions";
-import { getBanners } from "./catalog";
+import { getCharacterOptions } from "@/lib/character-options";
 import { GachaForm } from "./form";
 
 export const metadata = { title: "รับเปิดกาชา" };
@@ -83,7 +83,7 @@ export default async function GachaPage({
   const limit = settings?.limit ?? -1;
   const full = limit >= 0 && pendingCount >= limit;
   const canSubmit = !entry && !locked && !full && !!session;
-  const banners = canSubmit ? await getBanners() : [];
+  const characterOptions = canSubmit ? await getCharacterOptions() : [];
 
   const historyButton = session ? (
     <SubmissionListModal entries={history}>
@@ -171,7 +171,7 @@ export default async function GachaPage({
         <QueueCardHeader logo={banner} title="รับเปิดกาชา" />
         <GachaForm
           display={session?.display ?? ""}
-          banners={banners}
+          characterOptions={characterOptions}
           canSubmit={canSubmit}
           count={pendingCount}
           limit={limit}

@@ -12,18 +12,18 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { submitGacha } from "./actions";
-import { GachaBannerPicker } from "./banner-picker";
+import { GachaCharacterPicker } from "./character-picker";
 import { MAX_ROLL_COUNT } from "./roll-count";
 
 export function GachaForm({
-  banners,
+  characterOptions,
   display,
   canSubmit,
   count,
   limit,
   footerActions,
 }: {
-  banners: { value: string; label: string }[];
+  characterOptions: { value: string; label: string }[];
   display: string;
   canSubmit: boolean;
   count: number;
@@ -67,10 +67,10 @@ export function GachaForm({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="gacha-banners">ตู้กาชา</FieldLabel>
-              <GachaBannerPicker
-                id="gacha-banners"
-                banners={banners}
+              <FieldLabel htmlFor="gacha-characters">ตัวละคร</FieldLabel>
+              <GachaCharacterPicker
+                id="gacha-characters"
+                options={characterOptions}
                 value={selected}
                 onValueChange={setSelected}
               />
@@ -97,9 +97,9 @@ export function GachaForm({
             </p>
           )}
         </form>
-        {canSubmit && banners.length === 0 && (
+        {canSubmit && characterOptions.length === 0 && (
           <p role="alert" className="mt-3 text-sm text-destructive">
-            โหลดรายการตู้กาชาไม่สำเร็จ{" "}
+            โหลดรายการตัวละครไม่สำเร็จ{" "}
             <a className="underline" href="/gacha">
               ลองใหม่
             </a>
@@ -117,7 +117,7 @@ export function GachaForm({
               form="gacha-form"
               type="submit"
               aria-label="ลงคิว"
-              disabled={!canSubmit || pending || !banners.length}
+              disabled={!canSubmit || pending || !characterOptions.length}
             >
               {pending ? <Spinner /> : <SendHorizonal />}
             </Button>

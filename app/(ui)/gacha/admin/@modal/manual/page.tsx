@@ -10,8 +10,9 @@ import { db } from "@/lib/db";
 import { endgameDiscord, endgameServer, gachaEntries } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
 import { UserSelect } from "../../../../rubgram/admin/@modal/manual/client";
-import { GachaBannerPicker } from "../../../banner-picker";
-import { getBanners, getBannerSelection } from "../../../catalog";
+import { GachaCharacterPicker } from "../../../character-picker";
+import { getCharacterOptions } from "@/lib/character-options";
+import { getCharacterSelection } from "../../../catalog";
 import { MAX_ROLL_COUNT, readRollCount } from "../../../roll-count";
 
 async function submit(data: FormData) {
@@ -36,7 +37,7 @@ async function submit(data: FormData) {
   if (rollCount === undefined)
     return { error: "กรุณากรอกจำนวนโรลเป็นจำนวนเต็มบวก" };
 
-  const selection = await getBannerSelection(data);
+  const selection = await getCharacterSelection(data);
   if (typeof selection === "string") return { error: selection };
   const member = (await getDiscordUsers()).find(({ uid }) => uid === user);
   if (!member) return { error: "ไม่พบผู้ใช้ Discord" };
@@ -64,15 +65,15 @@ async function submit(data: FormData) {
 
 export default async function GachaManualCreateModal() {
   if (!(await adminCheck())) redirect("/login?next=%2Fgacha%2Fadmin%2Fmanual");
-  const banners = await getBanners();
+  const characterOptions = await getCharacterOptions();
 
   return (
     <ManualQueueModal id="gacha-create" onSubmit={submit}>
       <FormInput name="name" label="Name">
         <Input placeholder="Dreamgineer" maxLength={32} autoFocus />
       </FormInput>
-      <FormInput name="banner" label="ตู้กาชา">
-        <GachaBannerPicker banners={banners} />
+      <FormInput name="character" label="ตัวละคร">
+        <GachaCharacterPicker options={characterOptions} />
       </FormInput>
       <FormInput name="server">
         <QueueServerSelect />

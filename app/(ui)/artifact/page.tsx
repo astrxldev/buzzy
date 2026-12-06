@@ -23,8 +23,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent } from "@/components/ui/tooltip";
 import { getArtifactConfig } from "@/lib/api";
+import { getCharacterOptions } from "@/lib/character-options";
 import { db } from "@/lib/db";
-import { characters, submissions } from "@/lib/db/schema";
+import { submissions } from "@/lib/db/schema";
 import {
   CharacterChooser,
   ClearCookie,
@@ -49,13 +50,7 @@ export default async function ArtifactFormPage({
   const [q] = sid?.value
     ? await db.select().from(submissions).where(eq(submissions.id, sid.value))
     : [];
-  const clist = await db
-    .select({
-      label: characters.name,
-      value: characters.name,
-    })
-    .from(characters)
-    .orderBy(characters.name);
+  const clist = await getCharacterOptions();
   const config = await getArtifactConfig();
   const count = await db
     .select({ a: sql`NULL` })
