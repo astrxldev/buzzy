@@ -20,7 +20,7 @@ export function Navbar() {
   const mobile = useIsMobile();
 
   if (
-    !/^\/(?:tl(?:\/[a-zA-Z0-9]+)?|rubgram|artifact|guide|donate|repair)$/gm.test(
+    !/^\/(?:tl(?:\/[a-zA-Z0-9]+)?|rubgram|gacha|artifact|guide|donate|repair)$/gm.test(
       pathname,
     )
   )

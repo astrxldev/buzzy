@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { QueueSubmissionCheckmark } from "@/components/queue-submission-checkmark";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -15,7 +16,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -29,6 +29,7 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   Tooltip,
@@ -45,10 +46,18 @@ export function SidebarLink({
   submission,
   className,
   prefetch = true,
+  href = `/rubgram/admin/${submission.id}`,
+  checkDisabled = false,
+  changeCheck = toggleCheck,
+  onNavigate,
 }: {
   submission: { id: string; name: string; checked: boolean; queue: number };
   className?: string;
   prefetch?: boolean;
+  href?: string;
+  checkDisabled?: boolean;
+  changeCheck?: (id: string) => Promise<unknown>;
+  onNavigate?: () => void;
 }) {
   const { stop } = useProgress();
   const { id } = useParams();
@@ -60,31 +69,38 @@ export function SidebarLink({
 
   return (
     <Link
-      href={`/rubgram/admin/${submission.id}`}
+      href={href}
       className={cn(
         className,
         id === submission.id && "bg-accent text-accent-foreground",
       )}
       prefetch={prefetch}
       onClick={(ev) => {
-        if ((ev.target as HTMLButtonElement).type === "button") {
+        if (ev.target instanceof Element && ev.target.closest("button")) {
           ev.preventDefault();
+        } else {
+          onNavigate?.();
         }
       }}
     >
       {submission.checked ? <div className="px-1" /> : `${submission.queue}. `}
       {submission.name}
-      <SidebarMenuBadge className="pointer-events-auto">
-        <Checkbox
-          className="mr-2"
-          checked={checked}
-          onCheckedChange={async () => {
-            setChecked((x) => !x);
-            await toggleCheck(submission.id);
+      <QueueSubmissionCheckmark
+        aria-label={`ทำเครื่องหมายคิว ${submission.queue} ${submission.name}`}
+        checked={checked}
+        disabled={checkDisabled}
+        onCheckedChange={async (value) => {
+          setChecked(value === true);
+          try {
+            await changeCheck(submission.id);
+          } catch {
+            setChecked(submission.checked);
+            toast.error("บันทึกสถานะคิวไม่สำเร็จ");
+          } finally {
             stop();
-          }}
-        />
-      </SidebarMenuBadge>
+          }
+        }}
+      />
     </Link>
   );
 }
@@ -92,16 +108,32 @@ export function SidebarLink({
 export function LimitManager({
   config,
   length,
+  setLimitAction = setLimit,
+  toggleLockAction = toggleLock,
+  showFreeSlots = true,
+  full = config.limit >= 0 && length > config.limit,
   ...props
 }: React.ComponentProps<typeof SidebarMenu> & {
-  config: Awaited<ReturnType<typeof getEndgameConfig>>;
+  config: Pick<
+    Awaited<ReturnType<typeof getEndgameConfig>>,
+    "locked" | "limit" | "free"
+  >;
+  setLimitAction?: (limit: number) => Promise<unknown>;
+  toggleLockAction?: () => Promise<unknown>;
+  showFreeSlots?: boolean;
+  full?: boolean;
   length: number;
 }) {
-  const [dialog, setDialog] = useState(1);
+  const [dialog, setDialog] = useState<1 | 2 | null>(null);
   return (
     <SidebarMenu {...props}>
       <SidebarMenuItem>
-        <Dialog>
+        <Dialog
+          open={dialog !== null}
+          onOpenChange={(open) => {
+            if (!open) setDialog(null);
+          }}
+        >
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton>
@@ -115,7 +147,7 @@ export function LimitManager({
                         <p>ปิดรับ</p>
                       </TooltipContent>
                     </>
-                  ) : config.limit >= 0 && length > config.limit ? (
+                  ) : full ? (
                     <>
                       <TooltipTrigger asChild>
                         <Lock className="text-orange-400" />
@@ -139,34 +171,22 @@ export function LimitManager({
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="right" align="end">
-              <DialogTrigger asChild>
-                <DropdownMenuItem
-                  onSelect={(e) => {
-                    e.preventDefault();
-                    setDialog(1);
-                  }}
-                >
-                  <span>ตั้งจำกัดคิว</span>
-                </DropdownMenuItem>
-              </DialogTrigger>
+              <DropdownMenuItem onSelect={() => setDialog(1)}>
+                <span>ตั้งจำกัดคิว</span>
+              </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={async () => {
-                  await toggleLock();
+                onSelect={async () => {
+                  await toggleLockAction();
                   toast.success("บันทึกการเปลี่ยนแปลงแล้ว");
                 }}
               >
-                <span>{config.locked && "เ"}ปิดรับ</span>
+                <span>{config.locked ? "เปิดรับ" : "ปิดรับ"}</span>
               </DropdownMenuItem>
-              <DialogTrigger asChild>
-                <DropdownMenuItem
-                  onSelect={(e) => {
-                    e.preventDefault();
-                    setDialog(2);
-                  }}
-                >
+              {showFreeSlots && (
+                <DropdownMenuItem onSelect={() => setDialog(2)}>
                   <span>ตั้งจำนวนคิวฟรี</span>
                 </DropdownMenuItem>
-              </DialogTrigger>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
           {dialog === 1 ? (
@@ -177,7 +197,14 @@ export function LimitManager({
               <form
                 id="limit-form"
                 action={async (data: FormData) => {
-                  await setLimit(Number(data.get("limit")) || -1);
+                  const raw = data.get("limit");
+                  await setLimitAction(
+                    showFreeSlots
+                      ? Number(raw) || -1
+                      : raw === ""
+                        ? -1
+                        : Number(raw),
+                  );
                   toast.success("บันทึกการเปลี่ยนแปลงแล้ว");
                 }}
               >
@@ -201,7 +228,7 @@ export function LimitManager({
                 </DialogClose>
               </DialogFooter>
             </DialogContent>
-          ) : (
+          ) : dialog === 2 ? (
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>ตั้งจำนวนคิวฟรี</DialogTitle>
@@ -233,12 +260,12 @@ export function LimitManager({
                 </DialogClose>
               </DialogFooter>
             </DialogContent>
-          )}
+          ) : null}
         </Dialog>
         <SidebarMenuBadge>
           {length}
           {config.limit >= 0 ? `/${config.limit}` : ""}
-          {config.free > 0 ? ` (เหลือคิวฟรี ${config.free})` : ""}
+          {showFreeSlots && config.free > 0 ? ` (เหลือคิวฟรี ${config.free})` : ""}
         </SidebarMenuBadge>
       </SidebarMenuItem>
     </SidebarMenu>
@@ -247,7 +274,11 @@ export function LimitManager({
 
 export function SubmissionList({
   subs,
+  basePath = "/rubgram/admin",
+  changeCheck = toggleCheck,
 }: {
+  basePath?: "/rubgram/admin" | "/gacha/admin";
+  changeCheck?: (id: string) => Promise<unknown>;
   subs: {
     id: string;
     name: string;
@@ -259,7 +290,10 @@ export function SubmissionList({
 }) {
   const [query, setQuery] = useState("");
   const [debug] = shared.state("debug");
-  const [selIds, setSelIds] = shared.state("rubgram.sel_id");
+  const [selIds, setSelIds] = shared.state(
+    basePath === "/gacha/admin" ? "gacha.sel_id" : "rubgram.sel_id",
+  );
+  const { setOpenMobile } = useSidebar();
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -272,6 +306,7 @@ export function SubmissionList({
     <>
       <Input
         placeholder="ค้นหา..."
+        aria-label="ค้นหาคิว"
         type="search"
         onChange={(ev) => setQuery(ev.target.value.toLowerCase())}
       />
@@ -303,6 +338,10 @@ export function SubmissionList({
               >
                 <SidebarLink
                   submission={{ ...s, queue: s.publicQueue }}
+                  href={`${basePath}/${s.id}`}
+                  changeCheck={changeCheck}
+                  onNavigate={() => setOpenMobile(false)}
+                  checkDisabled={basePath === "/gacha/admin" && s.deleted}
                   prefetch={!s.deleted}
                 />
               </SidebarMenuButton>
@@ -315,6 +354,10 @@ export function SubmissionList({
             >
               <SidebarLink
                 submission={{ ...s, queue: s.publicQueue }}
+                href={`${basePath}/${s.id}`}
+                changeCheck={changeCheck}
+                onNavigate={() => setOpenMobile(false)}
+                checkDisabled={basePath === "/gacha/admin" && s.deleted}
                 prefetch={!s.deleted}
               />
             </SidebarMenuButton>
@@ -325,8 +368,16 @@ export function SubmissionList({
   );
 }
 
-export function BulkDeleteButton() {
-  const [selIds, setSelIds] = shared.state("rubgram.sel_id");
+export function BulkDeleteButton({
+  queue = "rubgram",
+  deleteAction = bulkDelete,
+}: {
+  queue?: "rubgram" | "gacha";
+  deleteAction?: (ids: string[]) => Promise<unknown>;
+} = {}) {
+  const [selIds, setSelIds] = shared.state(
+    queue === "gacha" ? "gacha.sel_id" : "rubgram.sel_id",
+  );
   const [loading, setLoading] = useState(false);
 
   if (!selIds?.length) return null;
@@ -342,7 +393,7 @@ export function BulkDeleteButton() {
           onClick={async () => {
             setLoading(true);
             try {
-              await bulkDelete(selIds);
+              await deleteAction(selIds);
               setSelIds([]);
               toast.success(`ลบ ${selIds.length} รายการแล้ว`);
             } catch (e) {
@@ -359,14 +410,23 @@ export function BulkDeleteButton() {
   );
 }
 
-export function Watcher() {
+export function Watcher({
+  queue = "rubgram",
+}: {
+  queue?: "rubgram" | "gacha";
+} = {}) {
   const router = useRouter();
   const count = useRef<number | undefined>(undefined);
   // Reload after connection restored
   shared.signal("sync", () => router.refresh());
 
   useEffect(() => {
-    const { clean } = sse.rubgram.sub("update", () => router.refresh());
+    const refresh = () => router.refresh();
+    const { clean } =
+      queue === "gacha"
+        ? sse.gacha.sub("update", refresh)
+        : sse.rubgram.sub("update", refresh);
+    if (queue === "gacha") return clean;
     const interval = setInterval(() => {
       fetch("/api/rubgram/count")
         .then((r) => r.json())
@@ -381,17 +441,21 @@ export function Watcher() {
       clean();
       clearInterval(interval);
     };
-  }, [router]);
+  }, [router, queue]);
 
   return <div></div>;
 }
 
-export function CalendarButton() {
+export function CalendarButton({
+  href = "/rubgram/admin/calendar",
+}: {
+  href?: string;
+} = {}) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button variant="ghost" size="icon" className="size-8" asChild>
-          <Link href="/rubgram/admin/calendar">
+          <Link href={href} aria-label="ปฏิทินคิว">
             <Calendar size={24} className="size-6" />
           </Link>
         </Button>

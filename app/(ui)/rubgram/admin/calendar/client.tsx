@@ -53,12 +53,7 @@ type Row = {
   paid: boolean;
   deleted: boolean;
   submit_day: Date;
-  user: {
-    uid: string;
-    display: string;
-    username: string;
-    token: string;
-  } | null;
+  user: { display: string } | null;
 };
 
 const DAYS = ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."];
@@ -68,13 +63,17 @@ export function CalendarClient({
   month,
   rows,
   total,
-  monthly,
+  monthly = {},
+  basePath = "/rubgram/admin",
+  showPayments = true,
 }: {
   year: number;
   month: number;
   rows: Row[];
   total: number;
-  monthly: Record<string, boolean>;
+  monthly?: Record<string, boolean>;
+  basePath?: "/rubgram/admin" | "/gacha/admin";
+  showPayments?: boolean;
 }) {
   const current = new Date(year, month);
 
@@ -99,8 +98,8 @@ export function CalendarClient({
   const prevM = month === 0 ? 11 : month - 1;
   const nextY = month === 11 ? year + 1 : year;
   const nextM = month === 11 ? 0 : month + 1;
-  const prevHref = `/rubgram/admin/calendar?month=${prevY}-${String(prevM + 1).padStart(2, "0")}`;
-  const nextHref = `/rubgram/admin/calendar?month=${nextY}-${String(nextM + 1).padStart(2, "0")}`;
+  const prevHref = `${basePath}/calendar?month=${prevY}-${String(prevM + 1).padStart(2, "0")}`;
+  const nextHref = `${basePath}/calendar?month=${nextY}-${String(nextM + 1).padStart(2, "0")}`;
 
   return (
     <div className="flex h-full flex-col p-4">
@@ -120,35 +119,37 @@ export function CalendarClient({
             </Link>
           </Button>
         </div>
-        <div className="flex items-center gap-2">
-          <SimpleTooltip
-            text={monthChecked ? "ทำเรื่องเงินแล้ว" : "ยังไม่ได้ทำเรื่องเงิน"}
-          >
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() =>
-                startTransition(() => {
-                  toggleMonth(ym).catch((e) => toast.error(e as string));
-                })
-              }
-              className="cursor-pointer"
+        {showPayments && (
+          <div className="flex items-center gap-2">
+            <SimpleTooltip
+              text={monthChecked ? "ทำเรื่องเงินแล้ว" : "ยังไม่ได้ทำเรื่องเงิน"}
             >
-              {monthChecked ? (
-                <Check className="size-5 text-green-500" />
-              ) : (
-                <Circle className="size-5 text-muted-foreground" />
-              )}
-            </button>
-          </SimpleTooltip>
-          <div className="text-muted-foreground">
-            รวม{" "}
-            <span className="font-semibold text-foreground">
-              {total.toLocaleString()}
-            </span>{" "}
-            บาท
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  startTransition(() => {
+                    toggleMonth(ym).catch((e) => toast.error(e as string));
+                  })
+                }
+                className="cursor-pointer"
+              >
+                {monthChecked ? (
+                  <Check className="size-5 text-green-500" />
+                ) : (
+                  <Circle className="size-5 text-muted-foreground" />
+                )}
+              </button>
+            </SimpleTooltip>
+            <div className="text-muted-foreground">
+              รวม{" "}
+              <span className="font-semibold text-foreground">
+                {total.toLocaleString()}
+              </span>{" "}
+              บาท
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="grid flex-1 grid-cols-7 grid-rows-[min-content_repeat(6,minmax(0,1fr))] gap-px rounded-lg bg-black/25">
@@ -194,9 +195,11 @@ export function CalendarClient({
                       >
                         {dayRows.length} คิว
                       </Badge>
-                      <span className="text-[10px] text-muted-foreground">
-                        {dayTotal.toLocaleString()} ฿
-                      </span>
+                      {showPayments && (
+                        <span className="text-[10px] text-muted-foreground">
+                          {dayTotal.toLocaleString()} ฿
+                        </span>
+                      )}
                     </>
                   )}
                 </button>
@@ -258,7 +261,16 @@ export function CalendarClient({
                           {r.service.join(", ")}
                         </span>
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="font-medium">{r.price} ฿</span>
+                          {showPayments ? (
+                            <span className="font-medium">{r.price} ฿</span>
+                          ) : (
+                            <Link
+                              className="underline"
+                              href={`${basePath}/${r.id}`}
+                            >
+                              เปิดคิว
+                            </Link>
+                          )}
                           {r.user && (
                             <span className="text-muted-foreground">
                               {r.user.display}
@@ -297,7 +309,9 @@ export function CalendarClient({
                 </div>
                 <DialogFooter>
                   <span className="text-sm text-muted-foreground">
-                    รวม {dayTotal.toLocaleString()} บาท
+                    {showPayments
+                      ? `รวม ${dayTotal.toLocaleString()} บาท`
+                      : `${dayRows.length} คิว`}
                   </span>
                 </DialogFooter>
               </DialogContent>

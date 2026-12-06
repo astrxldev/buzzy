@@ -11,6 +11,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { uuidv7 } from "uuidv7";
 import type { SlipokResponse } from "@/app/(ui)/rubgram/api";
@@ -216,6 +217,36 @@ export const endgameDiscord = endgame.table("discord", {
   username: text().notNull(),
   token: text().notNull().$defaultFn(uuidv7), // for accessing existing user with cookie.
 });
+
+export const gachaSettings = endgame.table("gacha_settings", {
+  id: boolean().primaryKey().default(true),
+  locked: boolean().notNull().default(true),
+  limit: integer().notNull().default(-1),
+});
+
+export const gachaEntries = endgame.table(
+  "gacha_entries",
+  {
+    ticket: serial().primaryKey(),
+    user: text()
+      .notNull()
+      .references(() => endgameDiscord.uid),
+    name: text().notNull(),
+    server: endgameServer().notNull(),
+    bannerId: text("banner_id").notNull(),
+    bannerLabel: text("banner_label").notNull(),
+    status: text({ enum: ["pending", "completed", "cancelled"] })
+      .notNull()
+      .default("pending"),
+    notes: jsonb().$type<Note[]>().notNull().default([]),
+    createdAt: timestamp().notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("gacha_pending_user")
+      .on(table.user)
+      .where(sql`${table.status} = 'pending'`),
+  ],
+);
 
 export const endgameTypes = endgame.table("types", {
   id: text().primaryKey(), // theater

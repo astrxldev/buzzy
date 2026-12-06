@@ -1,0 +1,113 @@
+"use client";
+
+import { SendHorizonal } from "lucide-react";
+import type { ReactNode } from "react";
+import { useActionState, useState } from "react";
+import { ComboBox } from "@/components/combobox";
+import { QueueServerSelect } from "@/components/queue-server-select";
+import { SimpleTooltip } from "@/components/tooltip";
+import { CardContent, CardFooter } from "@/components/ui/card";
+import { Kbd } from "@/components/ui/kbd";
+import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { submitGacha } from "./actions";
+
+export function GachaForm({
+  banners,
+  display,
+  canSubmit,
+  count,
+  limit,
+  footerActions,
+}: {
+  banners: { value: string; label: string }[];
+  display: string;
+  canSubmit: boolean;
+  count: number;
+  limit: number;
+  footerActions: ReactNode;
+}) {
+  const [name, setName] = useState(display.slice(0, 32));
+  const [server, setServer] = useState("");
+  const [error, submit, pending] = useActionState(submitGacha, "");
+  return (
+    <>
+      <CardContent>
+        <form
+          id="gacha-form"
+          action={submit}
+          inert={!canSubmit}
+          className="grid gap-3"
+        >
+          <FieldGroup className="gap-3">
+            <Field>
+              <FieldLabel htmlFor="gacha-name">ชื่อในเกม</FieldLabel>
+              <Input
+                id="gacha-name"
+                name="name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={32}
+                required
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="gacha-server">เซิร์ฟเวอร์</FieldLabel>
+              <QueueServerSelect
+                id="gacha-server"
+                name="server"
+                value={server}
+                onValueChange={setServer}
+                required
+              />
+            </Field>
+            <Field>
+              <FieldLabel id="gacha-banner-label">ตู้กาชา</FieldLabel>
+              <ComboBox
+                name="banner"
+                type="button"
+                aria-labelledby="gacha-banner-label"
+                data={banners}
+                placeholder="ค้นหาตู้กาชา"
+                className="w-full"
+              />
+            </Field>
+          </FieldGroup>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </form>
+        {canSubmit && banners.length === 0 && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            โหลดรายการตู้กาชาไม่สำเร็จ{" "}
+            <a className="underline" href="/gacha">
+              ลองใหม่
+            </a>
+          </p>
+        )}
+      </CardContent>
+      <CardFooter className="justify-between gap-2">
+        <div className="flex gap-2">{footerActions}</div>
+        <div className="flex items-center gap-2">
+          <Kbd>
+            {count} / {limit < 0 ? "∞" : limit} คิว
+          </Kbd>
+          <SimpleTooltip text="ลงคิว">
+            <Button
+              form="gacha-form"
+              type="submit"
+              aria-label="ลงคิว"
+              disabled={!canSubmit || pending || !banners.length}
+            >
+              {pending ? <Spinner /> : <SendHorizonal />}
+            </Button>
+          </SimpleTooltip>
+        </div>
+      </CardFooter>
+    </>
+  );
+}

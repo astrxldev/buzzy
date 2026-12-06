@@ -14,7 +14,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import banner from "#/logos/rubgram.webp";
 import { Blocker } from "@/components/blocker";
-import Image from "@/components/image";
+import { QueueServerSelect } from "@/components/queue-server-select";
+import { QueueCardHeader } from "@/components/queue-card-header";
+import { QueueFormLayout } from "@/components/queue-form-layout";
 import { SimpleTooltip } from "@/components/tooltip";
 import {
   AlertDialog,
@@ -27,25 +29,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Tooltip,
   TooltipContent,
@@ -144,7 +131,14 @@ export default async function EndgamePage({
 
   return (
     <EndgameFormWrapper id="mainform" type={q ? "payment" : "registration"}>
-      <div className="flex h-svh flex-col items-center justify-center gap-2">
+      <QueueFormLayout
+        after={
+          <>
+            {sid && !q && !isNew && <ClearCookie />}
+            <Watcher />
+          </>
+        }
+      >
         <Card className="w-full max-w-md">
           {q ? (
             !q.paid ? (
@@ -186,24 +180,7 @@ export default async function EndgamePage({
           ) : (
             <WelcomeScreening {...{ session, userSubs }} />
           )}
-          <CardHeader className="justify-center">
-            <CardTitle>
-              <div className="w-[276.5px]">
-                <Link href="/">
-                  <Image
-                    style={{
-                      transform: "translateY(-70%)",
-                    }}
-                    className="absolute z-50"
-                    height={137.5}
-                    width={276.5}
-                    src={banner}
-                    alt="รับกรรมแทนทางบ้าน"
-                  />
-                </Link>
-              </div>
-            </CardTitle>
-          </CardHeader>
+          <QueueCardHeader logo={banner} title="รับกรรมแทนทางบ้าน" />
           <CardContent>
             {q ? (
               <>
@@ -262,20 +239,7 @@ export default async function EndgamePage({
 
                   <div className="grid gap-2">
                     <Label htmlFor="server">เซิร์ฟเวอร์*</Label>
-                    <Select name="server">
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="เลือกเซิร์ฟเวอร์ที่คุณอยู่" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectLabel>เซิร์ฟเวอร์</SelectLabel>
-                          <SelectItem value="as">Asia</SelectItem>
-                          <SelectItem value="us">America</SelectItem>
-                          <SelectItem value="eu">Europe</SelectItem>
-                          <SelectItem value="tw">TW, HK, MO</SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
+                    <QueueServerSelect name="server" />
                   </div>
 
                   <ServiceSelector {...{ count, ...config }} />
@@ -358,18 +322,7 @@ export default async function EndgamePage({
             </div>
           </CardFooter>
         </Card>
-        <span className="m-1 rounded-sm border p-1 text-xs">
-          หากติดปัญหา โปรดแจ้งผ่านทาง
-          <a
-            href="https://discord.gg/HQwDXNhxuK"
-            className="text-green-200 underline"
-          >
-            ช่องดิสคอร์ด
-          </a>
-        </span>
-        {sid && !q && !isNew && <ClearCookie />}
-        <Watcher />
-      </div>
+      </QueueFormLayout>
     </EndgameFormWrapper>
   );
 }

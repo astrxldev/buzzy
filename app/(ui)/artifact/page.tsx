@@ -13,16 +13,10 @@ import { Suspense } from "react";
 import banner from "#/logos/artifact.webp";
 import { Blocker } from "@/components/blocker";
 import { ComboBox } from "@/components/combobox";
-import Image from "@/components/image";
+import { QueueCardHeader } from "@/components/queue-card-header";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
@@ -135,24 +129,7 @@ export default async function ArtifactFormPage({
         ) : (
           <Disclaimer />
         )}
-        <CardHeader className="justify-center">
-          <CardTitle>
-            <div className="w-[276.5px]">
-              <Link href="/">
-                <Image
-                  style={{
-                    transform: "translateY(-70%)",
-                  }}
-                  className="absolute z-50"
-                  height={137.5}
-                  width={276.5}
-                  src={banner}
-                  alt="เสือกไอดีชาวบ้าน"
-                />
-              </Link>
-            </div>
-          </CardTitle>
-        </CardHeader>
+        <QueueCardHeader logo={banner} title="เสือกไอดีชาวบ้าน" />
         <ArtifactFormWrapper
           id="mainform"
           edit={q ? { token: q.editToken, sub: q.id } : undefined}

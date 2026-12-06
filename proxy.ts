@@ -23,6 +23,7 @@ export const config = {
   matcher: [
     "/artifact/admin/:path*",
     "/rubgram/admin/:path*",
+    "/gacha/admin/:path*",
     "/tl/:path*/:path*/admin",
     "/admin/:path*",
   ], // Specify the routes the middleware applies to

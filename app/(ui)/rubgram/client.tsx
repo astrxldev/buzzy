@@ -51,9 +51,20 @@ import { RulesDialog } from "./rules";
 export function WelcomeScreening({
   session,
   userSubs,
+  loginAction = loginDiscord,
+  rules,
+  history,
 }: {
-  session: Awaited<ReturnType<typeof getDiscordSession>>;
-  userSubs: Awaited<ReturnType<typeof getUserSubmissions>>;
+  session:
+    | Pick<
+        NonNullable<Awaited<ReturnType<typeof getDiscordSession>>>,
+        "display"
+      >
+    | undefined;
+  loginAction?: () => Promise<void>;
+  rules?: ReactNode;
+  history?: ReactNode;
+  userSubs?: Awaited<ReturnType<typeof getUserSubmissions>>;
 }) {
   const [agreed, setAgreed] = useState(false);
   const [updated] = shared.state("updated");
@@ -63,7 +74,10 @@ export function WelcomeScreening({
     <Blocker>
       {session ? (
         <div className="grid gap-2">
-          <RulesDialog onOpenChange={(set) => !set && setAgreed(true)}>
+          <RulesDialog
+            rules={rules}
+            onOpenChange={(set) => !set && setAgreed(true)}
+          >
             <Button type="button">
               ดำเนินการต่อ <ArrowRight />
             </Button>
@@ -73,27 +87,33 @@ export function WelcomeScreening({
             กำลังล็อกอินในฐานะ <b className="text-gray-300">{session.display}</b>{" "}
             <button
               className="cursor-pointer text-gray-400 underline hover:text-gray-300"
-              onClick={loginDiscord}
+              onClick={loginAction}
               type="button"
             >
               สลับบัญชี?
             </button>
           </span>
-          <div className="absolute right-0 bottom-0 m-2">
-            <SubmissionListModal subs={userSubs}>
-              <Button variant="outline" size="sm">
-                <List /> รายการคิว
-              </Button>
-            </SubmissionListModal>
-          </div>
+          {(history || userSubs) && (
+            <div className="absolute right-0 bottom-0 m-2">
+              {history ??
+                (userSubs && (
+                  <SubmissionListModal subs={userSubs}>
+                    <Button variant="outline" size="sm">
+                      <List /> รายการคิว
+                    </Button>
+                  </SubmissionListModal>
+                ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid gap-2">
           โปรดล็อคอินผ่าน Discord เพื่อดำเนินการต่อ
           <Button
             onClick={() => {
-              posthog.capture("rubgram_discord_login_initiated");
-              loginDiscord();
+              if (loginAction === loginDiscord)
+                posthog.capture("rubgram_discord_login_initiated");
+              loginAction();
             }}
           >
             <span className="flex w-full items-center justify-between">
@@ -306,12 +326,21 @@ export function SubmitAnotherButton() {
 
 export function SubmissionListModal({
   subs,
+  entries,
   children,
 }: {
-  subs: Awaited<ReturnType<typeof getUserSubmissions>>;
+  subs?: Awaited<ReturnType<typeof getUserSubmissions>>;
+  entries?: {
+    ticket: number;
+    name: string;
+    server: string;
+    bannerLabel: string;
+    status: "pending" | "completed" | "cancelled";
+  }[];
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const serverLabels: Record<string, string> = {
     as: "Asia",
     eu: "Europe",
@@ -330,28 +359,57 @@ export function SubmissionListModal({
     router.refresh();
   }
 
+  const rows =
+    entries?.map((entry) => ({
+      id: String(entry.ticket),
+      name: entry.name,
+      queue: entry.ticket,
+      server: entry.server,
+      services: [entry.bannerLabel],
+      complete: entry.status === "completed",
+      inactive: entry.status === "cancelled",
+      label: { completed: "เสร็จแล้ว", cancelled: "ยกเลิกแล้ว", pending: "รอคิว" }[
+        entry.status
+      ],
+      price: null,
+    })) ??
+    (subs ?? []).map((entry) => {
+      const expired = !!entry.expires && new Date(entry.expires) <= new Date();
+      return {
+        ...entry,
+        complete: entry.paid,
+        inactive: expired,
+        label: entry.paid ? "ชำระแล้ว" : expired ? "หมดเวลา" : "รอชำระ",
+      };
+    });
+
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-h-[80svh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>รายการคิวของฉัน</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-2">
-          {subs.length === 0 && (
+          {rows.length === 0 && (
             <p className="text-sm text-muted-foreground">ไม่มีรายการคิว</p>
           )}
-          {subs.map((r) => (
+          {rows.map((r) => (
             <button
               key={r.id}
               type="button"
-              onClick={() => select(r.id)}
+              onClick={() => {
+                if (entries) {
+                  router.push(`/gacha?ticket=${r.id}`);
+                  setOpen(false);
+                } else select(r.id);
+              }}
               className="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-left transition-colors hover:bg-accent"
             >
               <div className="flex size-12 shrink-0 items-center justify-center rounded bg-muted">
-                {r.paid ? (
+                {r.complete ? (
                   <Check className="size-5 text-green-500" />
-                ) : r.expires && new Date(r.expires) <= new Date() ? (
+                ) : r.inactive ? (
                   <Circle className="size-5 text-muted-foreground" />
                 ) : (
                   <Clock className="size-5 text-yellow-500" />
@@ -368,13 +426,15 @@ export function SubmissionListModal({
                 </span>
                 <div className="flex items-center gap-2 text-xs">
                   <Badge variant="outline">{serverLabels[r.server]}</Badge>
-                  <span className="font-medium">{r.price} ฿</span>
-                  {r.paid ? (
-                    <span className="text-green-500">ชำระแล้ว</span>
-                  ) : r.expires && new Date(r.expires) <= new Date() ? (
-                    <span className="text-muted-foreground">หมดเวลา</span>
+                  {r.price !== null && (
+                    <span className="font-medium">{r.price} ฿</span>
+                  )}
+                  {r.complete ? (
+                    <span className="text-green-500">{r.label}</span>
+                  ) : r.inactive ? (
+                    <span className="text-muted-foreground">{r.label}</span>
                   ) : (
-                    <span className="text-yellow-500">รอชำระ</span>
+                    <span className="text-yellow-500">{r.label}</span>
                   )}
                 </div>
               </div>

@@ -33,7 +33,7 @@ export default async function CalendarPage({
     db
       .select({
         ...getTableColumns(endgameSubmissions),
-        user: getTableColumns(endgameDiscord),
+        user: { display: endgameDiscord.display },
         slip: slipColumns,
       })
       .from(endgameSubmissions)

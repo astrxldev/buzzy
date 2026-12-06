@@ -218,6 +218,7 @@ export function AdminNavbar({
           sub: [
             { name: "Artifact", icon: IdCard, href: "/artifact/admin" },
             { name: "Rubgram", icon: BadgeDollarSign, href: "/rubgram/admin" },
+            { name: "Gacha", icon: BadgeDollarSign, href: "/gacha/admin" },
             { name: "Donate", icon: BitcoinIcon, href: "/donate/admin" },
             {
               name: "Tierlist",

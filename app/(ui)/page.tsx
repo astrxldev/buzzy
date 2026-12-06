@@ -5,6 +5,7 @@ import Banner from "#/banner_t.webp";
 import ArtifactLogo from "#/logos/artifact.webp";
 import DonateLogo from "#/logos/donate.webp";
 import GuideLogo from "#/logos/guide.webp";
+import GachaLogo from "#/logos/gacha.webp";
 import RubgramLogo from "#/logos/rubgram.webp";
 import TierlistLogo from "#/logos/tierlist.webp";
 import CommissionLogo from "#/logos/commission.webp";
@@ -48,6 +49,12 @@ export default function Home() {
             }
             href="/rubgram"
             logo={RubgramLogo}
+          />
+          <HomeLink
+            name="ลงคิวกาชาฟรี"
+            desc="ลงคิวเลือกตู้กาชาเกนชิน"
+            href="/gacha"
+            logo={GachaLogo}
           />
           <HomeLink
             name="จัดเทียร์ลิสต์อบิส"
