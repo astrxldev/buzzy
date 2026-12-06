@@ -12,7 +12,7 @@ import {
   SidebarMenu,
 } from "@/components/ui/sidebar";
 import { adminCheck } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { primaryDb } from "@/lib/db";
 import { gachaEntries, gachaSettings } from "@/lib/db/schema";
 import {
   BulkDeleteButton,
@@ -38,19 +38,20 @@ export default async function GachaAdminLayout({
   modal: ReactNode;
 }) {
   if (!(await adminCheck())) redirect("/login?next=%2Fgacha%2Fadmin");
-  const [[settings], entries] = await db.transaction(async (tx) =>
-    Promise.all([
-      tx.select().from(gachaSettings).where(eq(gachaSettings.id, true)),
-      tx
-        .select({
-          ticket: gachaEntries.ticket,
-          name: gachaEntries.name,
-          status: gachaEntries.status,
-        })
-        .from(gachaEntries)
-        .orderBy(gachaEntries.ticket),
-    ]),
-  );
+  const [[settings], entries] = await Promise.all([
+    primaryDb
+      .select({ locked: gachaSettings.locked, limit: gachaSettings.limit })
+      .from(gachaSettings)
+      .where(eq(gachaSettings.id, true)),
+    primaryDb
+      .select({
+        ticket: gachaEntries.ticket,
+        name: gachaEntries.name,
+        status: gachaEntries.status,
+      })
+      .from(gachaEntries)
+      .orderBy(gachaEntries.ticket),
+  ]);
 
   const pending = entries.filter(({ status }) => status === "pending").length;
   const limit = settings?.limit ?? -1;
