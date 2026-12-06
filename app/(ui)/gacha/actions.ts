@@ -13,7 +13,7 @@ import {
 } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
 import { getDiscordSession } from "../rubgram/api";
-import { getBanners } from "./catalog";
+import { getBannerSelection } from "./catalog";
 
 export async function submitGacha(_: string, data: FormData) {
   const session = await getDiscordSession();
@@ -31,8 +31,7 @@ export async function submitGacha(_: string, data: FormData) {
     return "กรุณาตรวจสอบชื่อและเซิร์ฟเวอร์";
   }
 
-  const banners = await getBanners();
-  const banner = banners.find(({ value }) => value === data.get("banner"));
+  const selection = await getBannerSelection(data);
   const error = await db.transaction(async (tx) => {
     const [settings] = await tx
       .select()
@@ -50,8 +49,7 @@ export async function submitGacha(_: string, data: FormData) {
       );
     if (existing) return;
     if (!settings || settings.locked) return "ยังไม่เปิดรับคิว";
-    if (!banners.length) return "โหลดรายการตู้ไม่สำเร็จ กรุณาลองใหม่";
-    if (!banner) return "กรุณาเลือกตู้กาชา";
+    if (typeof selection === "string") return selection;
     if (settings.limit >= 0) {
       const [{ total }] = await tx
         .select({ total: count() })
@@ -63,8 +61,7 @@ export async function submitGacha(_: string, data: FormData) {
       user: session.uid,
       name: name.trim(),
       server,
-      bannerId: banner.value,
-      bannerLabel: banner.label,
+      ...selection,
     });
   });
   if (error) return error;

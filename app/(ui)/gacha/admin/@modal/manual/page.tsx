@@ -4,21 +4,14 @@ import { getDiscordUsers } from "@/app/api/discord/users/api";
 import { FormInput } from "@/components/form";
 import { QueueServerSelect } from "@/components/queue-server-select";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { revalidatePath } from "next/cache";
 import { adminCheck } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { endgameDiscord, endgameServer, gachaEntries } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
 import { UserSelect } from "../../../../rubgram/admin/@modal/manual/client";
-import { getBanners } from "../../../catalog";
+import { GachaBannerPicker } from "../../../banner-picker";
+import { getBanners, getBannerSelection } from "../../../catalog";
 
 async function submit(data: FormData) {
   "use server";
@@ -38,10 +31,8 @@ async function submit(data: FormData) {
   ) {
     return { error: "กรุณาตรวจสอบชื่อ เซิร์ฟเวอร์ และผู้ใช้ Discord" };
   }
-  const banner = (await getBanners()).find(
-    ({ value }) => value === data.get("banner"),
-  );
-  if (!banner) return { error: "กรุณาเลือกตู้กาชา" };
+  const selection = await getBannerSelection(data);
+  if (typeof selection === "string") return { error: selection };
   const member = (await getDiscordUsers()).find(({ uid }) => uid === user);
   if (!member) return { error: "ไม่พบผู้ใช้ Discord" };
 
@@ -53,8 +44,7 @@ async function submit(data: FormData) {
         name: name.trim(),
         user,
         server,
-        bannerId: banner.value,
-        bannerLabel: banner.label,
+        ...selection,
       })
       .onConflictDoNothing()
       .returning({ ticket: gachaEntries.ticket });
@@ -76,20 +66,7 @@ export default async function GachaManualCreateModal() {
         <Input placeholder="Dreamgineer" maxLength={32} autoFocus />
       </FormInput>
       <FormInput name="banner" label="ตู้กาชา">
-        <Select>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="เลือกตู้กาชา" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {banners.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        <GachaBannerPicker banners={banners} />
       </FormInput>
       <FormInput name="server">
         <QueueServerSelect />

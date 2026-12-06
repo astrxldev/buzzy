@@ -48,3 +48,26 @@ export async function getBanners() {
     return [];
   }
 }
+
+export async function getBannerSelection(data: FormData) {
+  const selectedIds = [...new Set(data.getAll("banner"))];
+  if (!selectedIds.length) return "กรุณาเลือกตู้กาชา";
+
+  const catalog = await getBanners();
+  if (!catalog.length) return "โหลดรายการตู้ไม่สำเร็จ กรุณาลองใหม่";
+
+  const labels = new Map(catalog.map(({ value, label }) => [value, label]));
+  const selectedLabels: string[] = [];
+  const ids: string[] = [];
+  for (const id of selectedIds) {
+    const label = typeof id === "string" ? labels.get(id) : undefined;
+    if (typeof id !== "string" || !label) return "กรุณาเลือกตู้กาชาจากรายการ";
+    ids.push(id);
+    selectedLabels.push(label);
+  }
+
+  return {
+    bannerId: ids.length === 1 ? ids[0]! : JSON.stringify(ids),
+    bannerLabel: selectedLabels.join(" / "),
+  };
+}

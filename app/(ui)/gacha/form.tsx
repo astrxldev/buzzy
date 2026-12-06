@@ -3,7 +3,6 @@
 import { SendHorizonal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useActionState, useState } from "react";
-import { ComboBox } from "@/components/combobox";
 import { QueueServerSelect } from "@/components/queue-server-select";
 import { SimpleTooltip } from "@/components/tooltip";
 import { CardContent, CardFooter } from "@/components/ui/card";
@@ -13,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { submitGacha } from "./actions";
+import { GachaBannerPicker } from "./banner-picker";
 
 export function GachaForm({
   banners,
@@ -30,6 +30,7 @@ export function GachaForm({
   footerActions: ReactNode;
 }) {
   const [name, setName] = useState(display.slice(0, 32));
+  const [selected, setSelected] = useState<string[]>([]);
   const [server, setServer] = useState("");
   const [error, submit, pending] = useActionState(submitGacha, "");
   return (
@@ -64,14 +65,12 @@ export function GachaForm({
               />
             </Field>
             <Field>
-              <FieldLabel id="gacha-banner-label">ตู้กาชา</FieldLabel>
-              <ComboBox
-                name="banner"
-                type="button"
-                aria-labelledby="gacha-banner-label"
-                data={banners}
-                placeholder="ค้นหาตู้กาชา"
-                className="w-full"
+              <FieldLabel htmlFor="gacha-banners">ตู้กาชา</FieldLabel>
+              <GachaBannerPicker
+                id="gacha-banners"
+                banners={banners}
+                value={selected}
+                onValueChange={setSelected}
               />
             </Field>
           </FieldGroup>

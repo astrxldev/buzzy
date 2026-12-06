@@ -93,17 +93,19 @@ export default async function GachaPage({
     </SubmissionListModal>
   ) : null;
   const rules = (
-    <p>ลงคิวฟรี เลือกตู้กาชาได้หนึ่งตู้ต่อคิว และมีคิวที่รอได้หนึ่งรายการต่อบัญชี Discord</p>
+    <p>หากลงคิวแล้ววันตู้มาเปิดก่อนที่แอดจะเข้าไปเปิดให้ รอบหน้าที่มาลงจะไม่รับเปิดไอดีนี้อีก</p>
   );
   return (
     <QueueFormLayout after={<Watcher queue="gacha" />}>
       <Card className="w-full max-w-md">
         {entry ? (
           <Blocker>
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex w-full flex-col items-center gap-1 px-4 text-center">
               <span className="text-3xl font-bold">คิวของคุณคือหมายเลข</span>
               <span className="text-5xl font-bold">{entry.ticket}</span>
-              <span className="text-muted-foreground">{entry.bannerLabel}</span>
+              <span className="max-h-20 overflow-y-auto text-muted-foreground">
+                {entry.bannerLabel}
+              </span>
               {entry.status !== "pending" && (
                 <span>
                   {entry.status === "completed" ? "เสร็จแล้ว" : "ยกเลิกแล้ว"}
