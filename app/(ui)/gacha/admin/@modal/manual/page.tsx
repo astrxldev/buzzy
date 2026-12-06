@@ -12,6 +12,7 @@ import { sse } from "@/lib/db/sse-endpoints";
 import { UserSelect } from "../../../../rubgram/admin/@modal/manual/client";
 import { GachaBannerPicker } from "../../../banner-picker";
 import { getBanners, getBannerSelection } from "../../../catalog";
+import { MAX_ROLL_COUNT, readRollCount } from "../../../roll-count";
 
 async function submit(data: FormData) {
   "use server";
@@ -31,6 +32,10 @@ async function submit(data: FormData) {
   ) {
     return { error: "กรุณาตรวจสอบชื่อ เซิร์ฟเวอร์ และผู้ใช้ Discord" };
   }
+  const rollCount = readRollCount(data);
+  if (rollCount === undefined)
+    return { error: "กรุณากรอกจำนวนโรลเป็นจำนวนเต็มบวก" };
+
   const selection = await getBannerSelection(data);
   if (typeof selection === "string") return { error: selection };
   const member = (await getDiscordUsers()).find(({ uid }) => uid === user);
@@ -44,6 +49,7 @@ async function submit(data: FormData) {
         name: name.trim(),
         user,
         server,
+        rollCount,
         ...selection,
       })
       .onConflictDoNothing()
@@ -70,6 +76,9 @@ export default async function GachaManualCreateModal() {
       </FormInput>
       <FormInput name="server">
         <QueueServerSelect />
+      </FormInput>
+      <FormInput name="rollCount" label="จำนวนโรล (ไม่บังคับ)">
+        <Input type="number" min={1} max={MAX_ROLL_COUNT} step={1} />
       </FormInput>
       <FormInput name="discord" label="User">
         <UserSelect />

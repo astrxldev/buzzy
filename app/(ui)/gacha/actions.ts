@@ -5,15 +5,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminCheck } from "@/lib/auth";
 import { db } from "@/lib/db";
-import {
-  endgameServer,
-  gachaEntries,
-  gachaSettings,
-  type Note,
-} from "@/lib/db/schema";
+import { endgameServer, gachaEntries, gachaSettings } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
 import { getDiscordSession } from "../rubgram/api";
 import { getBannerSelection } from "./catalog";
+import { readRollCount } from "./roll-count";
 
 export async function submitGacha(_: string, data: FormData) {
   const session = await getDiscordSession();
@@ -30,6 +26,9 @@ export async function submitGacha(_: string, data: FormData) {
   ) {
     return "กรุณาตรวจสอบชื่อและเซิร์ฟเวอร์";
   }
+
+  const rollCount = readRollCount(data);
+  if (rollCount === undefined) return "กรุณากรอกจำนวนโรลเป็นจำนวนเต็มบวก";
 
   const selection = await getBannerSelection(data);
   const error = await db.transaction(async (tx) => {
@@ -61,6 +60,7 @@ export async function submitGacha(_: string, data: FormData) {
       user: session.uid,
       name: name.trim(),
       server,
+      rollCount,
       ...selection,
     });
   });
@@ -93,29 +93,6 @@ export async function toggleGachaLock() {
       target: gachaSettings.id,
       set: { locked: not(gachaSettings.locked) },
     });
-  revalidatePath("/gacha");
-  revalidatePath("/gacha/admin", "layout");
-  void sse.gacha.pub("update", null);
-}
-
-export async function finishGachaEntry(
-  ticket: number,
-  status: "completed" | "cancelled",
-) {
-  if (!(await adminCheck())) throw new Error("Unauthorized");
-  if (
-    !Number.isSafeInteger(ticket) ||
-    ticket < 1 ||
-    !["completed", "cancelled"].includes(status)
-  ) {
-    throw new Error("Invalid queue update");
-  }
-  await db
-    .update(gachaEntries)
-    .set({ status })
-    .where(
-      and(eq(gachaEntries.ticket, ticket), eq(gachaEntries.status, "pending")),
-    );
   revalidatePath("/gacha");
   revalidatePath("/gacha/admin", "layout");
   void sse.gacha.pub("update", null);
@@ -160,39 +137,6 @@ export async function cancelOwnGachaEntry(ticket: number) {
   revalidatePath("/gacha/admin", "layout");
   void sse.gacha.pub("update", null);
   redirect("/gacha");
-}
-
-export async function addGachaNote(id: string, text: string): Promise<Note> {
-  if (!(await adminCheck())) throw new Error("Unauthorized");
-  if (!text.trim() || text.length > 4000) throw new Error("Invalid note");
-  const note = {
-    id: crypto.randomUUID(),
-    text: text.trim(),
-    createdAt: new Date().toISOString(),
-  };
-  const [updated] = await db
-    .update(gachaEntries)
-    .set({
-      notes: sql`${gachaEntries.notes} || jsonb_build_array(jsonb_build_object('id', ${note.id}::text, 'text', ${note.text}::text, 'createdAt', ${note.createdAt}::text))`,
-    })
-    .where(eq(gachaEntries.ticket, Number(id)))
-    .returning({ ticket: gachaEntries.ticket });
-  if (!updated) throw new Error("Ticket not found");
-  revalidatePath(`/gacha/admin/${id}`);
-  void sse.gacha.pub("update", null);
-  return note;
-}
-
-export async function deleteGachaNote(id: string, noteId: string) {
-  if (!(await adminCheck())) throw new Error("Unauthorized");
-  await db
-    .update(gachaEntries)
-    .set({
-      notes: sql`coalesce((select jsonb_agg(note order by position) from jsonb_array_elements(${gachaEntries.notes}) with ordinality as items(note, position) where note->>'id' <> ${noteId}), '[]'::jsonb)`,
-    })
-    .where(eq(gachaEntries.ticket, Number(id)));
-  revalidatePath(`/gacha/admin/${id}`);
-  void sse.gacha.pub("update", null);
 }
 
 export async function bulkCancelGacha(ids: string[]) {

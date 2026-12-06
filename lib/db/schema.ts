@@ -234,6 +234,7 @@ export const gachaEntries = endgame.table(
     name: text().notNull(),
     server: endgameServer().notNull(),
     bannerId: text("banner_id").notNull(),
+    rollCount: integer("roll_count"),
     bannerLabel: text("banner_label").notNull(),
     status: text({ enum: ["pending", "completed", "cancelled"] })
       .notNull()

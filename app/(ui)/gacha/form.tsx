@@ -13,6 +13,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { submitGacha } from "./actions";
 import { GachaBannerPicker } from "./banner-picker";
+import { MAX_ROLL_COUNT } from "./roll-count";
 
 export function GachaForm({
   banners,
@@ -31,6 +32,7 @@ export function GachaForm({
 }) {
   const [name, setName] = useState(display.slice(0, 32));
   const [selected, setSelected] = useState<string[]>([]);
+  const [rollCount, setRollCount] = useState("");
   const [server, setServer] = useState("");
   const [error, submit, pending] = useActionState(submitGacha, "");
   return (
@@ -71,6 +73,21 @@ export function GachaForm({
                 banners={banners}
                 value={selected}
                 onValueChange={setSelected}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="gacha-roll-count">
+                จำนวนโรล (ไม่บังคับ)
+              </FieldLabel>
+              <Input
+                id="gacha-roll-count"
+                name="rollCount"
+                type="number"
+                min={1}
+                max={MAX_ROLL_COUNT}
+                step={1}
+                value={rollCount}
+                onChange={(event) => setRollCount(event.target.value)}
               />
             </Field>
           </FieldGroup>
