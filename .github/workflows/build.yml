@@ -105,6 +105,7 @@ jobs:
 
       - name: Deploy to k3s
         run: |
+          set -euo pipefail
           TAG=${{ gitea.sha }}
 
           # DB migration
@@ -113,14 +114,14 @@ jobs:
             --image=registry.neko-piranha.ts.net/${{ gitea.repository }}:migration \
             -n buzz \
             --dry-run=client -o json \
-            -- bun dr push | \
+            -- sh -ec 'bun drizzle/manual/move-gacha-schema.ts && bun dr push' | \
             jq '.spec.template.spec.containers[0].envFrom = [{"secretRef": {"name": "buzz-env"}}] | .spec.template.spec.containers[0].imagePullPolicy = "Always"' | \
             kubectl apply -f -
+
+          kubectl wait --for=condition=complete job/db-migrate -n buzz --timeout=600s
 
           # Roll app & backend
           kubectl set image deployment/app app=registry.neko-piranha.ts.net/${{ gitea.repository }}:frontend-$TAG -n buzz
           kubectl set image deployment/backend backend=registry.neko-piranha.ts.net/${{ gitea.repository }}:backend-$TAG -n buzz
-          kubectl rollout status deployment/app -n buzz --timeout=180s &
-          kubectl rollout status deployment/backend -n buzz --timeout=180s &
-          kubectl wait --for=condition=complete job/db-migrate -n buzz --timeout=600s &
-          wait
+          kubectl rollout status deployment/app -n buzz --timeout=180s
+          kubectl rollout status deployment/backend -n buzz --timeout=180s

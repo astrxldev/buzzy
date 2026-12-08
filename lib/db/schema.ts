@@ -218,14 +218,16 @@ export const endgameDiscord = endgame.table("discord", {
   token: text().notNull().$defaultFn(uuidv7), // for accessing existing user with cookie.
 });
 
-export const gachaSettings = endgame.table("gacha_settings", {
+export const gacha = pgSchema("gacha");
+
+export const gachaSettings = gacha.table("setting", {
   id: boolean().primaryKey().default(true),
   locked: boolean().notNull().default(true),
   limit: integer().notNull().default(-1),
 });
 
-export const gachaEntries = endgame.table(
-  "gacha_entries",
+export const gachaEntries = gacha.table(
+  "submissions",
   {
     ticket: serial().primaryKey(),
     user: text()

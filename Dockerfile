@@ -51,6 +51,7 @@ COPY --from=builder /home/container/lib ./lib
 
 COPY drizzle.config.ts ./
 COPY lib/db/ ./lib/db/
+COPY drizzle/manual/ ./drizzle/manual/
 
 CMD ["bun", "drizzle-kit"]
 
