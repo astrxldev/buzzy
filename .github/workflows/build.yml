@@ -80,14 +80,14 @@ jobs:
     needs: [build-frontend, build-backend]
     runs-on: ubuntu-latest
     steps:
-      - run: |
+      - name: Push images
+        run: |
+          set -eu
           TAG=${{ gitea.sha }}
-          docker push registry.neko-piranha.ts.net/${{ gitea.repository }}:backend &
-          docker push registry.neko-piranha.ts.net/${{ gitea.repository }}:backend-$TAG &
-          docker push registry.neko-piranha.ts.net/${{ gitea.repository }}:frontend &
-          docker push registry.neko-piranha.ts.net/${{ gitea.repository }}:frontend-$TAG &
-          docker push registry.neko-piranha.ts.net/${{ gitea.repository }}:migration &
-          wait
+          IMAGE=registry.neko-piranha.ts.net/${{ gitea.repository }}
+          for tag in migration "backend-$TAG" "frontend-$TAG" backend frontend; do
+            docker push "$IMAGE:$tag"
+          done
 
       - name: Install kubectl
         run: |
