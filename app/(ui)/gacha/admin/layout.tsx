@@ -53,7 +53,15 @@ export default async function GachaAdminLayout({
       .orderBy(gachaEntries.ticket),
   ]);
 
-  const pending = entries.filter(({ status }) => status === "pending").length;
+  let pending = 0;
+  const submissions = entries.map(({ ticket, name, status }) => ({
+    id: String(ticket),
+    name,
+    publicQueue: status === "pending" ? ++pending : ticket,
+    checked: status === "completed",
+    paid: true,
+    deleted: status === "cancelled",
+  }));
   const limit = settings?.limit ?? -1;
 
   return (
@@ -74,14 +82,7 @@ export default async function GachaAdminLayout({
                 <SubmissionList
                   basePath="/gacha/admin"
                   changeCheck={toggleGachaCheck}
-                  subs={entries.map(({ ticket, name, status }) => ({
-                    id: String(ticket),
-                    name,
-                    publicQueue: ticket,
-                    checked: status === "completed",
-                    paid: true,
-                    deleted: status === "cancelled",
-                  }))}
+                  subs={submissions}
                 />
               </SidebarMenu>
             </SidebarGroup>
