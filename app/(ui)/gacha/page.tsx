@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, lte, sql } from "drizzle-orm";
 import banner from "#/logos/gacha.webp";
 import { Blocker } from "@/components/blocker";
 import { BookAlert, List, Plus, X } from "lucide-react";
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { db } from "@/lib/db";
+import { primaryDb } from "@/lib/db";
 import { gachaEntries, gachaSettings } from "@/lib/db/schema";
 import { LiveButton } from "../artifact/live";
 import { getDiscordSession, loginGachaDiscord } from "../rubgram/api";
@@ -38,7 +38,7 @@ export default async function GachaPage({
 }) {
   const { ticket } = await searchParams;
   const session = await getDiscordSession();
-  const [pendingEntry, history, settings, pendingCount] = await db.transaction(
+  const [pendingEntry, history, settings, pendingCount, position] = await primaryDb.transaction(
     async (tx) => {
       const [entry] = session
         ? await tx
@@ -69,11 +69,18 @@ export default async function GachaPage({
         .select()
         .from(gachaSettings)
         .where(eq(gachaSettings.id, true));
-      const [{ total }] = await tx
-        .select({ total: count() })
+      const [{ total, position }] = await tx
+        .select({
+          total: count(),
+          position: entry
+            ? sql`count(*) filter (where ${lte(gachaEntries.ticket, entry.ticket)})`.mapWith(
+                Number,
+              )
+            : sql<number>`0`,
+        })
         .from(gachaEntries)
         .where(eq(gachaEntries.status, "pending"));
-      return [entry, recent, settings, total] as const;
+      return [entry, recent, settings, total, position] as const;
     },
   );
 
@@ -102,7 +109,11 @@ export default async function GachaPage({
           <Blocker>
             <div className="flex w-full flex-col items-center gap-1 px-4 text-center">
               <span className="text-3xl font-bold">คิวของคุณคือหมายเลข</span>
-              <span className="text-5xl font-bold">{entry.ticket}</span>
+              <span className="text-5xl font-bold">
+                {entry.status === "pending" && position > 0
+                  ? position
+                  : entry.ticket}
+              </span>
               <span className="max-h-20 overflow-y-auto text-muted-foreground">
                 {entry.bannerLabel}
               </span>

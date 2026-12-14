@@ -4,7 +4,7 @@ import { and, count, eq, inArray, not, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminCheck } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, primaryDb } from "@/lib/db";
 import {
   endgameServer,
   gachaEntries,
@@ -36,7 +36,7 @@ export async function submitGacha(_: string, data: FormData) {
   if (rollCount === undefined) return "กรุณากรอกจำนวนโรลเป็นจำนวนเต็มบวก";
 
   const selection = await getCharacterSelection(data);
-  const error = await db.transaction(async (tx) => {
+  const error = await primaryDb.transaction(async (tx) => {
     const [settings] = await tx
       .select()
       .from(gachaSettings)
@@ -80,7 +80,7 @@ export async function setGachaLimit(limit: number) {
   if (!Number.isInteger(limit) || limit < -1 || limit > 2147483647) {
     throw new Error("Invalid queue limit");
   }
-  await db.insert(gachaSettings).values({ limit }).onConflictDoUpdate({
+  await primaryDb.insert(gachaSettings).values({ limit }).onConflictDoUpdate({
     target: gachaSettings.id,
     set: { limit },
   });
@@ -91,7 +91,7 @@ export async function setGachaLimit(limit: number) {
 
 export async function toggleGachaLock() {
   if (!(await adminCheck())) throw new Error("Unauthorized");
-  await db
+  await primaryDb
     .insert(gachaSettings)
     .values({ locked: false })
     .onConflictDoUpdate({

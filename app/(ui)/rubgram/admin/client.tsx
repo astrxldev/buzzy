@@ -176,8 +176,12 @@ export function LimitManager({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={async () => {
-                  await toggleLockAction();
-                  toast.success("บันทึกการเปลี่ยนแปลงแล้ว");
+                  try {
+                    await toggleLockAction();
+                    toast.success("บันทึกการเปลี่ยนแปลงแล้ว");
+                  } catch {
+                    toast.error("บันทึกสถานะคิวไม่สำเร็จ");
+                  }
                 }}
               >
                 <span>{config.locked ? "เปิดรับ" : "ปิดรับ"}</span>
@@ -198,14 +202,19 @@ export function LimitManager({
                 id="limit-form"
                 action={async (data: FormData) => {
                   const raw = data.get("limit");
-                  await setLimitAction(
-                    showFreeSlots
-                      ? Number(raw) || -1
-                      : raw === ""
-                        ? -1
-                        : Number(raw),
-                  );
-                  toast.success("บันทึกการเปลี่ยนแปลงแล้ว");
+                  try {
+                    await setLimitAction(
+                      showFreeSlots
+                        ? Number(raw) || -1
+                        : raw === ""
+                          ? -1
+                          : Number(raw),
+                    );
+                    setDialog(null);
+                    toast.success("บันทึกการเปลี่ยนแปลงแล้ว");
+                  } catch {
+                    toast.error("บันทึกจำนวนคิวไม่สำเร็จ");
+                  }
                 }}
               >
                 <Input
@@ -221,11 +230,9 @@ export function LimitManager({
                 <DialogClose asChild>
                   <Button variant="outline">ยกเลิก</Button>
                 </DialogClose>
-                <DialogClose asChild>
-                  <Button type="submit" form="limit-form">
-                    บันทึกการเปลี่ยนแปลง
-                  </Button>
-                </DialogClose>
+                <Button type="submit" form="limit-form">
+                  บันทึกการเปลี่ยนแปลง
+                </Button>
               </DialogFooter>
             </DialogContent>
           ) : dialog === 2 ? (
