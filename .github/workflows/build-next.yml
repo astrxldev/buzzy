@@ -51,7 +51,7 @@ jobs:
       - name: Build and push immutable frontend preview image
         env:
           TAG: ${{ gitea.sha }}
-          IMAGE_REPOSITORY: registry.neko-piranha.ts.net/${{ gitea.repository }}
+          IMAGE_REPOSITORY: 10.43.100.100/${{ gitea.repository }}
         run: |
           set -euo pipefail
           docker build -t "$IMAGE_REPOSITORY:frontend-next-$TAG" .
@@ -60,7 +60,7 @@ jobs:
       - name: Update prebootstrapped preview and apply networking resources
         env:
           TAG: ${{ gitea.sha }}
-          IMAGE_REPOSITORY: registry.neko-piranha.ts.net/${{ gitea.repository }}
+          IMAGE_REPOSITORY: image.astrxl.dev/${{ gitea.repository }}
         run: |
           set -euo pipefail
           if ! kubectl get deployment/app-next -n buzz >/dev/null; then

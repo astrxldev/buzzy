@@ -36,7 +36,7 @@ spec:
       terminationGracePeriodSeconds: 5
       containers:
         - name: app
-          image: registry.neko-piranha.ts.net/astral/buzz:frontend
+          image: image.astrxl.dev/astral/buzz:frontend
           ports:
             - containerPort: 3000
               protocol: TCP
