@@ -46,23 +46,21 @@ export default async function TierlistSelectionPage({
     .where(eq(tierlistTypes.id, typeId));
 
   return (
-    <div className="mx-auto flex min-h-full max-w-7xl flex-col gap-6 px-4 py-8">
+    <div className="flex min-w-0 flex-col gap-6 py-2">
       {vers.map((t) => (
-        <div className="flex flex-col gap-1" key={t.id}>
+        <div className="flex min-w-0 flex-col gap-3" key={t.id}>
           <Link
             href="/tl"
-            className="flex cursor-default text-muted-foreground hover:underline"
+            className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:underline"
           >
-            <ArrowLeft /> กลับไปหน้าแรก
+            <ArrowLeft size={16} /> กลับไปเลือกเทียร์ลิสต์
           </Link>
-          <div className="text-4xl font-bold">
-            <div className="w-fit rounded-md border bg-[#2228] px-2 py-1">
-              {t.name}
-              <span className="ml-2 text-sm text-muted-foreground">
-                {t.mode}
-              </span>
-            </div>
-          </div>
+          <h1 className="text-2xl font-bold md:text-3xl">
+            {t.name}
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              {t.mode}
+            </span>
+          </h1>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {t.versions.map((e) => (
               <Link href={`/tl/${t.id}/${e.id}`} key={e.id}>
