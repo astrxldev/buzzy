@@ -13,6 +13,7 @@ mock.module("@/app/(ui)/rubgram/api", () => ({
   calcPrice: async () => 0,
   cancel: async () => {},
   loginDiscord: async () => {},
+  loginGachaDiscord: async () => {},
 }));
 mock.module("#/guide/1.png", () => ({ default: "guide1.png" }));
 mock.module("#/guide/2.png", () => ({ default: "guide2.png" }));
@@ -89,4 +90,26 @@ test("Rubgram unlocks its page for an authenticated Discord user", () => {
   expect(html).not.toContain('inert=""');
   expect(html).not.toContain('aria-hidden="true"');
   expect(html).not.toContain("blur-sm");
+});
+
+test("Login gate accepts a custom title for other queues", () => {
+  const html = renderToStaticMarkup(
+    <DiscordLoginGate
+      authenticated={false}
+      title="เข้าสู่ระบบเพื่อลงคิวรับเปิดกาชา"
+      loginAction={async () => {}}
+    >
+      <button type="button">ลงคิว</button>
+    </DiscordLoginGate>,
+  );
+  expect(html).toContain("เข้าสู่ระบบเพื่อลงคิวรับเปิดกาชา");
+  expect(html).not.toContain("รับกรรม");
+});
+test("Rubgram login gate keeps its default title", () => {
+  const html = renderToStaticMarkup(
+    <DiscordLoginGate authenticated={false}>
+      <button type="button">x</button>
+    </DiscordLoginGate>,
+  );
+  expect(html).toContain("เข้าสู่ระบบเพื่อใช้บริการรับกรรม");
 });

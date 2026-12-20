@@ -9,17 +9,30 @@ import { endgameDiscord } from "@/lib/db/schema"; // your schema
 
 const DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID!;
 const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET!;
-const DISCORD_REDIRECT_URI = process.env.DISCORD_REDIRECT_URI!;
+const DISCORD_REDIRECT_URI =
+  process.env.DISCORD_REDIRECT_URI ||
+  `${process.env.BASE_URL}/rubgram/callback`;
 const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID!;
 const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN!;
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const cookieStore = await cookies();
+  const [state, destination] = (
+    cookieStore.get("discord-oauth")?.value ?? ""
+  ).split(":");
+  if (!state || searchParams.get("state") !== state) {
+    return NextResponse.json({ error: "Invalid OAuth state" }, { status: 400 });
+  }
+  cookieStore.set("discord-oauth", "", {
+    path: "/rubgram/callback",
+    maxAge: 0,
+  });
+  const returnPath = destination === "/gacha" ? "/gacha" : "/rubgram";
   const code = searchParams.get("code");
 
   if (!code) {
-    if (searchParams.has("error")) redirect("/rubgram");
+    if (searchParams.has("error")) redirect(returnPath);
     return NextResponse.json({ error: "No code provided" }, { status: 400 });
   }
 
@@ -116,7 +129,7 @@ export async function GET(request: NextRequest) {
       .returning({ token: endgameDiscord.token });
 
     // Redirect to success page or dashboard
-    cookieStore.set("discord", token);
+    cookieStore.set("discord", token, { path: "/", sameSite: "lax" });
   } catch (error) {
     console.error("Discord OAuth error:", (error as Error)?.message || error);
 
@@ -125,5 +138,5 @@ export async function GET(request: NextRequest) {
       { status: 500 },
     );
   }
-  redirect("/rubgram");
+  redirect(returnPath);
 }

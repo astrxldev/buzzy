@@ -48,7 +48,13 @@ import {
 } from "./api";
 import { RulesDialog } from "./rules";
 
-function DiscordLoginButton() {
+function DiscordLoginButton({
+  loginAction = loginDiscord,
+  event = "rubgram_discord_login_initiated",
+}: {
+  loginAction?: () => Promise<void>;
+  event?: string;
+}) {
   const [pending, setPending] = useState(false);
   return (
     <Button
@@ -56,9 +62,9 @@ function DiscordLoginButton() {
       disabled={pending}
       onClick={async () => {
         setPending(true);
-        posthog.capture("rubgram_discord_login_initiated");
+        posthog.capture(event);
         try {
-          await loginDiscord();
+          await loginAction();
         } catch {
           toast.error("เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง");
         } finally {
@@ -75,19 +81,25 @@ function DiscordLoginButton() {
 export function DiscordLoginGate({
   authenticated,
   bypass = false,
+  loginAction,
+  event,
+  title = "เข้าสู่ระบบเพื่อใช้บริการรับกรรม",
   children,
 }: {
   authenticated: boolean;
   bypass?: boolean;
+  loginAction?: () => Promise<void>;
+  event?: string;
+  title?: string;
   children: ReactNode;
 }) {
   return (
     <ServiceGate
       blocked={!authenticated && !bypass}
       icon={<LogIn />}
-      title="เข้าสู่ระบบเพื่อใช้บริการรับกรรม"
+      title={title}
       description="หากต้องการลงคิว ให้ล็อกอินด้วย Discord ก่อน"
-      action={<DiscordLoginButton />}
+      action={<DiscordLoginButton loginAction={loginAction} event={event} />}
     >
       {children}
     </ServiceGate>
@@ -99,11 +111,22 @@ export function WelcomeScreening({
   userSubs,
   children,
   bypass = false,
+  loginAction = loginDiscord,
+  rules,
+  history,
 }: {
   children?: React.ReactNode;
   bypass?: boolean;
-  session: Awaited<ReturnType<typeof getDiscordSession>>;
-  userSubs: Awaited<ReturnType<typeof getUserSubmissions>>;
+  session:
+    | Pick<
+        NonNullable<Awaited<ReturnType<typeof getDiscordSession>>>,
+        "display"
+      >
+    | undefined;
+  loginAction?: () => Promise<void>;
+  rules?: ReactNode;
+  history?: ReactNode;
+  userSubs?: Awaited<ReturnType<typeof getUserSubmissions>>;
 }) {
   const [agreed, setAgreed] = useState(false);
   const [updated] = shared.state("updated");
@@ -115,7 +138,10 @@ export function WelcomeScreening({
         <div className="flex flex-col gap-3 border-b pb-6">
           {session ? (
             <div className="grid gap-2">
-              <RulesDialog onOpenChange={(set) => !set && setAgreed(true)}>
+              <RulesDialog
+                rules={rules}
+                onOpenChange={(set) => !set && setAgreed(true)}
+              >
                 <Button type="button">
                   ดำเนินการต่อ <ArrowRight />
                 </Button>
@@ -126,19 +152,23 @@ export function WelcomeScreening({
                 <b className="text-gray-300">{session.display}</b>{" "}
                 <button
                   className="cursor-pointer text-gray-400 underline hover:text-gray-300"
-                  onClick={loginDiscord}
+                  onClick={loginAction}
                   type="button"
                 >
                   สลับบัญชี?
                 </button>
               </span>
-              <div className="mt-3">
-                <SubmissionListModal subs={userSubs}>
-                  <Button variant="outline" size="sm">
-                    <List /> รายการคิว
-                  </Button>
-                </SubmissionListModal>
-              </div>
+              {(history || userSubs) && (
+                <div className="mt-3">
+                  {history ?? (
+                    <SubmissionListModal subs={userSubs}>
+                      <Button variant="outline" size="sm">
+                        <List /> รายการคิว
+                      </Button>
+                    </SubmissionListModal>
+                  )}
+                </div>
+              )}
             </div>
           ) : null}
         </div>
@@ -353,12 +383,21 @@ export function SubmitAnotherButton() {
 
 export function SubmissionListModal({
   subs,
+  entries,
   children,
 }: {
-  subs: Awaited<ReturnType<typeof getUserSubmissions>>;
+  subs?: Awaited<ReturnType<typeof getUserSubmissions>>;
+  entries?: {
+    ticket: number;
+    name: string;
+    server: string;
+    bannerLabel: string;
+    status: "pending" | "completed" | "cancelled";
+  }[];
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const serverLabels: Record<string, string> = {
     as: "Asia",
     eu: "Europe",
@@ -377,28 +416,57 @@ export function SubmissionListModal({
     router.refresh();
   }
 
+  const rows =
+    entries?.map((entry) => ({
+      id: String(entry.ticket),
+      name: entry.name,
+      queue: entry.ticket,
+      server: entry.server,
+      services: [entry.bannerLabel],
+      complete: entry.status === "completed",
+      inactive: entry.status === "cancelled",
+      label: { completed: "เสร็จแล้ว", cancelled: "ยกเลิกแล้ว", pending: "รอคิว" }[
+        entry.status
+      ],
+      price: null,
+    })) ??
+    (subs ?? []).map((entry) => {
+      const expired = !!entry.expires && new Date(entry.expires) <= new Date();
+      return {
+        ...entry,
+        complete: entry.paid,
+        inactive: expired,
+        label: entry.paid ? "ชำระแล้ว" : expired ? "หมดเวลา" : "รอชำระ",
+      };
+    });
+
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-h-[80svh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>รายการคิวของฉัน</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-2">
-          {subs.length === 0 && (
+          {rows.length === 0 && (
             <p className="text-sm text-muted-foreground">ไม่มีรายการคิว</p>
           )}
-          {subs.map((r) => (
+          {rows.map((r) => (
             <button
               key={r.id}
               type="button"
-              onClick={() => select(r.id)}
+              onClick={() => {
+                if (entries) {
+                  router.push(`/gacha?ticket=${r.id}`);
+                  setOpen(false);
+                } else select(r.id);
+              }}
               className="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-left transition-colors hover:bg-accent"
             >
               <div className="flex size-12 shrink-0 items-center justify-center rounded bg-muted">
-                {r.paid ? (
+                {r.complete ? (
                   <Check className="size-5 text-green-500" />
-                ) : r.expires && new Date(r.expires) <= new Date() ? (
+                ) : r.inactive ? (
                   <Circle className="size-5 text-muted-foreground" />
                 ) : (
                   <Clock className="size-5 text-yellow-500" />
@@ -415,13 +483,15 @@ export function SubmissionListModal({
                 </span>
                 <div className="flex items-center gap-2 text-xs">
                   <Badge variant="outline">{serverLabels[r.server]}</Badge>
-                  <span className="font-medium">{r.price} ฿</span>
-                  {r.paid ? (
-                    <span className="text-green-500">ชำระแล้ว</span>
-                  ) : r.expires && new Date(r.expires) <= new Date() ? (
-                    <span className="text-muted-foreground">หมดเวลา</span>
+                  {r.price !== null && (
+                    <span className="font-medium">{r.price} ฿</span>
+                  )}
+                  {r.complete ? (
+                    <span className="text-green-500">{r.label}</span>
+                  ) : r.inactive ? (
+                    <span className="text-muted-foreground">{r.label}</span>
                   ) : (
-                    <span className="text-yellow-500">รอชำระ</span>
+                    <span className="text-yellow-500">{r.label}</span>
                   )}
                 </div>
               </div>

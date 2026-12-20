@@ -113,7 +113,7 @@ jobs:
             --image=image.astrxl.dev/${{ gitea.repository }}:migration \
             -n buzz \
             --dry-run=client -o json \
-            -- bun dr push | \
+            -- sh -ec 'bun drizzle/manual/move-gacha-schema.ts && bun dr push' | \
             jq '.spec.template.spec.containers[0].envFrom = [{"secretRef": {"name": "buzz-env"}}] | .spec.template.spec.containers[0].imagePullPolicy = "Always"' | \
             kubectl apply -f -
 

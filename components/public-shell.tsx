@@ -70,7 +70,7 @@ const more = [
 ];
 export function isPublicShellRoute(path: string) {
   return (
-    ["/", "/artifact", "/rubgram", "/donate", "/donate/top"].includes(path) ||
+    ["/", "/artifact", "/rubgram", "/gacha", "/donate", "/donate/top"].includes(path) ||
     /^\/tl(?:\/[^/]+)?$/.test(path) ||
     /^\/donate\/slip\/[^/]+$/.test(path)
   );
@@ -294,7 +294,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
             </Link>
             <span className="truncate text-sm font-semibold">
               {current?.label ??
-                (pathname.endsWith("/complete")
+                (pathname === "/gacha"
+                  ? "รับเปิดกาชา"
+                  : pathname.endsWith("/complete")
                   ? "อัพโหลดสลิปเรียบร้อย"
                   : "อัพโหลดสลิปโดเนท")}
             </span>

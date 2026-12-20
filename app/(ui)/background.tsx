@@ -20,6 +20,7 @@ const backgrounds = [
   // path prefix, background, stars mask
   ["/artifact", Background1, "/bgassets/buzzbg1-r2-mask.webp"],
   ["/rubgram", Background2, "/bgassets/buzzbg2-r1-mask.webp"],
+  ["/gacha", Background2, "/bgassets/buzzbg2-r1-mask.webp"],
   ["/donate", Background3, "/bgassets/buzzbg3-r1-mask.webp"],
   ["/tl", Background5, "/bgassets/buzzbg4-r1-mask.webp"],
   ["/guide", Background4, "/bgassets/buzzbg5-r1-mask.webp"],

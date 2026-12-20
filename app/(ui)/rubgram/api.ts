@@ -367,10 +367,32 @@ export async function getDiscordSession() {
     .then((v) => v[0]);
 }
 
+async function startDiscordLogin(destination: "/rubgram" | "/gacha") {
+  const state = crypto.randomUUID();
+  const cookieStore = await cookies();
+  cookieStore.set("discord-oauth", `${state}:${destination}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: new URL(BASE_URL).protocol === "https:",
+    path: "/rubgram/callback",
+    maxAge: 600,
+  });
+  const params = new URLSearchParams({
+    client_id: DISCORD_CLIENT_ID,
+    response_type: "code",
+    redirect_uri: process.env.DISCORD_REDIRECT_URI || `${BASE_URL}/rubgram/callback`,
+    scope: "identify guilds.join guilds",
+    state,
+  });
+  redirect(`https://discord.com/oauth2/authorize?${params}`);
+}
+
 export async function loginDiscord() {
-  redirect(
-    `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(DISCORD_CLIENT_ID)}&response_type=code&redirect_uri=${encodeURIComponent(`${BASE_URL}/rubgram/callback`)}&scope=identify+guilds.join+guilds`,
-  );
+  await startDiscordLogin("/rubgram");
+}
+
+export async function loginGachaDiscord() {
+  await startDiscordLogin("/gacha");
 }
 
 export async function calcPrice(service: string[]) {

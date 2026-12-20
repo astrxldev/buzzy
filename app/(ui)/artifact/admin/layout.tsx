@@ -12,18 +12,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { QueueAdminShell } from "@/components/queue-admin-shell";
 import { Button } from "@/components/ui/button";
 import {
-  Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInset,
   SidebarMenu,
-  SidebarProvider,
-  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { getArtifactConfig, random, wipe } from "@/lib/api";
 import { adminCheck } from "@/lib/auth";
@@ -70,68 +67,67 @@ export default async function AdminLayout({
     .where(isNotNull(submissions.queue))
     .then((e) => e.length);
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>
-          <div className="flex items-center justify-between">
-            <b>Admin</b>
-            <div className="flex gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                onClick={random}
-              >
-                <Dice3 size={24} className="size-6" />
-              </Button>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="ghost" size="icon" className="size-8">
-                    <Trash2 size={24} className="size-6 text-red-500" />
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent className="z-101">
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      คุณมั่นใจที่จะล้างข้อมูลทั้งหมดใช่ไหม?
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      การกระทำนี้ไม่สามารถย้อนกลับได้ เราจะลบบัญชีของท่านออกจากระบบ
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                    <AlertDialogAction onClick={wipe}>
-                      ดำเนินการต่อ
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+    <QueueAdminShell
+      triggerClassName="bottom-15 left-4"
+      sidebar={
+        <>
+          <SidebarHeader>
+            <div className="flex items-center justify-between">
+              <b>Admin</b>
+              <div className="flex gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8"
+                  onClick={random}
+                >
+                  <Dice3 size={24} className="size-6" />
+                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="size-8">
+                      <Trash2 size={24} className="size-6 text-red-500" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="z-101">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>
+                        คุณมั่นใจที่จะล้างข้อมูลทั้งหมดใช่ไหม?
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        การกระทำนี้ไม่สามารถย้อนกลับได้ เราจะลบบัญชีของท่านออกจากระบบ
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+                      <AlertDialogAction onClick={wipe}>
+                        ดำเนินการต่อ
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </div>
-          </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>เสือกไอดีชาวบ้าน</SidebarGroupLabel>
-            <SidebarMenu>
-              <SubmissionList subs={subs} />
-            </SidebarMenu>
-          </SidebarGroup>
-        </SidebarContent>
-        <SidebarFooter>
-          <SidebarGroup>
-            <SidebarGroupLabel>การตั้งค่า</SidebarGroupLabel>
-            <LimitManager config={config} length={count} />
-          </SidebarGroup>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset className="bg-transparent">
-        {children}
-        <div className="absolute bottom-15 left-4 block opacity-50 hover:opacity-100 md:hidden">
-          <SidebarTrigger />
-        </div>
-        <Watcher />
-      </SidebarInset>
-    </SidebarProvider>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel>เสือกไอดีชาวบ้าน</SidebarGroupLabel>
+              <SidebarMenu>
+                <SubmissionList subs={subs} />
+              </SidebarMenu>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter>
+            <SidebarGroup>
+              <SidebarGroupLabel>การตั้งค่า</SidebarGroupLabel>
+              <LimitManager config={config} length={count} />
+            </SidebarGroup>
+          </SidebarFooter>
+        </>
+      }
+    >
+      {children}
+      <Watcher />
+    </QueueAdminShell>
   );
 }

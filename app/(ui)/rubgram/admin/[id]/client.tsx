@@ -94,9 +94,13 @@ function colorFor(queueId: string, noteIndex: number) {
 export function NotesPanel({
   sid,
   initialNotes,
+  addNoteAction = addNote,
+  deleteNoteAction = deleteNote,
 }: {
   sid: string;
   initialNotes: Note[];
+  addNoteAction?: typeof addNote;
+  deleteNoteAction?: typeof deleteNote;
 }) {
   const [notes, setNotes] = useState(initialNotes);
   const [text, setText] = useState("");
@@ -108,7 +112,7 @@ export function NotesPanel({
     if (!text.trim()) return;
     setAdding(true);
     try {
-      const note = await addNote(sid, text.trim());
+      const note = await addNoteAction(sid, text.trim());
       setNotes((prev) => [note, ...prev]);
       setText("");
     } catch (e) {
@@ -121,7 +125,7 @@ export function NotesPanel({
   async function handleDelete(noteId: string) {
     try {
       setNotes((prev) => prev.filter((n) => n.id !== noteId));
-      await deleteNote(sid, noteId);
+      await deleteNoteAction(sid, noteId);
     } catch (e) {
       toast.error(`${e}`);
     }
