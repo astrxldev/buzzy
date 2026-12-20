@@ -6,6 +6,7 @@ import {
   Heart,
   Home,
   Trophy,
+  Wrench,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
@@ -59,6 +60,7 @@ const services = [
   },
 ];
 const more = [
+  { href: "/repair", label: "ซ่อมไอดี", icon: Wrench },
   { href: "/donate", label: "โดเนทขึ้นจอ", icon: Heart },
   { href: "/donate/top", label: "อันดับผู้สนับสนุน", icon: Trophy },
   { href: "/guide", label: "ไกด์ตัวละคร", icon: BookOpen },
@@ -70,7 +72,15 @@ const more = [
 ];
 export function isPublicShellRoute(path: string) {
   return (
-    ["/", "/artifact", "/rubgram", "/gacha", "/donate", "/donate/top"].includes(path) ||
+    [
+      "/",
+      "/artifact",
+      "/rubgram",
+      "/gacha",
+      "/repair",
+      "/donate",
+      "/donate/top",
+    ].includes(path) ||
     /^\/tl(?:\/[^/]+)?$/.test(path) ||
     /^\/donate\/slip\/[^/]+$/.test(path)
   );

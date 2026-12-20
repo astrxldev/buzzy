@@ -24,6 +24,7 @@ export const config = {
     "/artifact/admin/:path*",
     "/rubgram/admin/:path*",
     "/gacha/admin/:path*",
+    "/repair/admin/:path*",
     "/tl/:path*/:path*/admin",
     "/admin/:path*",
   ], // Specify the routes the middleware applies to

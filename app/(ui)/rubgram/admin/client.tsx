@@ -109,6 +109,7 @@ export function LimitManager({
   config,
   length,
   setLimitAction = setLimit,
+  setFreeAction = setFree,
   toggleLockAction = toggleLock,
   showFreeSlots = true,
   full = config.limit >= 0 && length > config.limit,
@@ -119,6 +120,7 @@ export function LimitManager({
     "locked" | "limit" | "free"
   >;
   setLimitAction?: (limit: number) => Promise<unknown>;
+  setFreeAction?: (free: number) => Promise<unknown>;
   toggleLockAction?: () => Promise<unknown>;
   showFreeSlots?: boolean;
   full?: boolean;
@@ -243,7 +245,7 @@ export function LimitManager({
               <form
                 id="free-form"
                 action={async (data: FormData) => {
-                  await setFree(Number(data.get("free")) || 0);
+                  await setFreeAction(Number(data.get("free")) || 0);
                   toast.success("บันทึกการเปลี่ยนแปลงแล้ว");
                 }}
               >
@@ -284,7 +286,7 @@ export function SubmissionList({
   basePath = "/rubgram/admin",
   changeCheck = toggleCheck,
 }: {
-  basePath?: "/rubgram/admin" | "/gacha/admin";
+  basePath?: "/rubgram/admin" | "/gacha/admin" | "/repair/admin";
   changeCheck?: (id: string) => Promise<unknown>;
   subs: {
     id: string;
@@ -298,7 +300,11 @@ export function SubmissionList({
   const [query, setQuery] = useState("");
   const [debug] = shared.state("debug");
   const [selIds, setSelIds] = shared.state(
-    basePath === "/gacha/admin" ? "gacha.sel_id" : "rubgram.sel_id",
+    basePath === "/gacha/admin"
+      ? "gacha.sel_id"
+      : basePath === "/repair/admin"
+        ? "repair.sel_id"
+        : "rubgram.sel_id",
   );
   const { setOpenMobile } = useSidebar();
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -348,7 +354,7 @@ export function SubmissionList({
                   href={`${basePath}/${s.id}`}
                   changeCheck={changeCheck}
                   onNavigate={() => setOpenMobile(false)}
-                  checkDisabled={basePath === "/gacha/admin" && s.deleted}
+                  checkDisabled={basePath !== "/rubgram/admin" && s.deleted}
                   prefetch={!s.deleted}
                 />
               </SidebarMenuButton>
@@ -364,7 +370,7 @@ export function SubmissionList({
                 href={`${basePath}/${s.id}`}
                 changeCheck={changeCheck}
                 onNavigate={() => setOpenMobile(false)}
-                checkDisabled={basePath === "/gacha/admin" && s.deleted}
+                checkDisabled={basePath !== "/rubgram/admin" && s.deleted}
                 prefetch={!s.deleted}
               />
             </SidebarMenuButton>
@@ -379,11 +385,15 @@ export function BulkDeleteButton({
   queue = "rubgram",
   deleteAction = bulkDelete,
 }: {
-  queue?: "rubgram" | "gacha";
+  queue?: "rubgram" | "gacha" | "repair";
   deleteAction?: (ids: string[]) => Promise<unknown>;
 } = {}) {
   const [selIds, setSelIds] = shared.state(
-    queue === "gacha" ? "gacha.sel_id" : "rubgram.sel_id",
+    queue === "gacha"
+      ? "gacha.sel_id"
+      : queue === "repair"
+        ? "repair.sel_id"
+        : "rubgram.sel_id",
   );
   const [loading, setLoading] = useState(false);
 
@@ -420,7 +430,7 @@ export function BulkDeleteButton({
 export function Watcher({
   queue = "rubgram",
 }: {
-  queue?: "rubgram" | "gacha";
+  queue?: "rubgram" | "gacha" | "repair";
 } = {}) {
   const router = useRouter();
   const count = useRef<number | undefined>(undefined);
@@ -432,8 +442,10 @@ export function Watcher({
     const { clean } =
       queue === "gacha"
         ? sse.gacha.sub("update", refresh)
-        : sse.rubgram.sub("update", refresh);
-    if (queue === "gacha") return clean;
+        : queue === "repair"
+          ? sse.repair.sub("update", refresh)
+          : sse.rubgram.sub("update", refresh);
+    if (queue !== "rubgram") return clean;
     const interval = setInterval(() => {
       fetch("/api/rubgram/count")
         .then((r) => r.json())

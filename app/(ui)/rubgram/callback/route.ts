@@ -28,7 +28,10 @@ export async function GET(request: NextRequest) {
     path: "/rubgram/callback",
     maxAge: 0,
   });
-  const returnPath = destination === "/gacha" ? "/gacha" : "/rubgram";
+  const returnPath =
+    destination === "/gacha" || destination === "/repair"
+      ? destination
+      : "/rubgram";
   const code = searchParams.get("code");
 
   if (!code) {

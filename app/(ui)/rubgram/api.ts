@@ -367,7 +367,7 @@ export async function getDiscordSession() {
     .then((v) => v[0]);
 }
 
-async function startDiscordLogin(destination: "/rubgram" | "/gacha") {
+async function startDiscordLogin(destination: "/rubgram" | "/gacha" | "/repair") {
   const state = crypto.randomUUID();
   const cookieStore = await cookies();
   cookieStore.set("discord-oauth", `${state}:${destination}`, {
@@ -393,6 +393,10 @@ export async function loginDiscord() {
 
 export async function loginGachaDiscord() {
   await startDiscordLogin("/gacha");
+}
+
+export async function loginRepairDiscord() {
+  await startDiscordLogin("/repair");
 }
 
 export async function calcPrice(service: string[]) {

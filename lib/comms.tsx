@@ -22,6 +22,7 @@ type SharedStates = Partial<{
   updated: boolean;
   "rubgram.services": string[];
   "gacha.sel_id": string[];
+  "repair.sel_id": string[];
   "rubgram.sel_id": string[];
   "tl.deleteMode": boolean;
   inspect: Record<string, string>;

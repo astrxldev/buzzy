@@ -20,8 +20,12 @@ export function QueueAdminToolbar({
   randomAction,
   wipeAction,
   wipeDescription,
+  showManual = true,
+  showCalendar = true,
 }: {
-  basePath: "/rubgram/admin" | "/gacha/admin";
+  basePath: "/rubgram/admin" | "/gacha/admin" | "/repair/admin";
+  showManual?: boolean;
+  showCalendar?: boolean;
   randomAction: () => Promise<unknown>;
   wipeAction: () => Promise<unknown>;
   wipeDescription: string;
@@ -31,11 +35,13 @@ export function QueueAdminToolbar({
       <div className="flex items-center justify-between">
         <b>Admin</b>
         <div className="flex gap-1">
-          <Button variant="ghost" size="icon" className="size-8" asChild>
-            <Link href={`${basePath}/manual`} aria-label="เพิ่มคิว">
-              <PlusIcon size={24} className="size-6" />
-            </Link>
-          </Button>
+          {showManual && (
+            <Button variant="ghost" size="icon" className="size-8" asChild>
+              <Link href={`${basePath}/manual`} aria-label="เพิ่มคิว">
+                <PlusIcon size={24} className="size-6" />
+              </Link>
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -45,7 +51,7 @@ export function QueueAdminToolbar({
           >
             <Dice5 size={24} className="size-6" />
           </Button>
-          <CalendarButton href={`${basePath}/calendar`} />
+          {showCalendar && <CalendarButton href={`${basePath}/calendar`} />}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button

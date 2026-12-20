@@ -251,6 +251,74 @@ export const gachaEntries = gacha.table(
   ],
 );
 
+export const repair = pgSchema("repair");
+
+export const repairSettings = repair.table("settings", {
+  id: boolean().primaryKey().default(true),
+  locked: boolean().notNull().default(true),
+  limit: integer().notNull().default(-1),
+  free: integer().notNull().default(0),
+});
+
+// Admin-editable catalogue. Intentionally empty until the owner adds services.
+export const repairServices = repair.table("services", {
+  id: text().primaryKey(),
+  label: text().notNull(),
+  hourlyPrice: integer("hourly_price").notNull(),
+  order: serial().notNull(),
+});
+
+export type RepairServiceSnapshot = {
+  id: string;
+  label: string;
+  hourlyPrice: number;
+};
+
+export const repairTickets = repair.table(
+  "tickets",
+  {
+    id: text().primaryKey().$defaultFn(uuidv7),
+    ticket: serial().notNull().unique(),
+    user: text()
+      .notNull()
+      .references(() => endgameDiscord.uid, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    name: text().notNull(),
+    server: endgameServer().notNull(),
+    gameUid: text("game_uid").notNull(),
+    problem: text().notNull(),
+    // snapshot at submit time, so later catalogue edits do not change old tickets
+    services: jsonb().$type<RepairServiceSnapshot[]>().notNull(),
+    hours: integer().notNull(),
+    price: integer().notNull(), // calculated on submission
+    slip: text().references(() => endgameSlips.id), // not paid = null
+    status: text({ enum: ["pending", "done", "cancelled", "expired"] })
+      .notNull()
+      .default("pending"),
+    expires: timestamp().$defaultFn(
+      () => new Date(Date.now() + 20 * 60 * 1000),
+    ), // 20 minutes to pay
+    paid: boolean()
+      .notNull()
+      .generatedAlwaysAs(
+        (): SQL =>
+          or(
+            lte(repairTickets.price, sql.raw("0")),
+            isNotNull(repairTickets.slip),
+          )!,
+      ),
+    notes: jsonb().$type<Note[]>().notNull().default([]),
+    createdAt: timestamp().notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("repair_pending_user")
+      .on(table.user)
+      .where(sql`${table.status} = 'pending'`),
+  ],
+);
+
 export const endgameTypes = endgame.table("types", {
   id: text().primaryKey(), // theater
   display: text().notNull(), // โรงละครในจินตนาการ

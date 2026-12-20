@@ -32,6 +32,7 @@ export const sse = sseEndpointMap({
       ),
   },
   gacha: { update: z.null() },
+  repair: { update: z.null() },
   donate: {
     ping: z.object({
       id: z.string(),

@@ -14,6 +14,7 @@ mock.module("@/app/(ui)/rubgram/api", () => ({
   cancel: async () => {},
   loginDiscord: async () => {},
   loginGachaDiscord: async () => {},
+  loginRepairDiscord: async () => {},
 }));
 mock.module("#/guide/1.png", () => ({ default: "guide1.png" }));
 mock.module("#/guide/2.png", () => ({ default: "guide2.png" }));
@@ -112,4 +113,18 @@ test("Rubgram login gate keeps its default title", () => {
     </DiscordLoginGate>,
   );
   expect(html).toContain("เข้าสู่ระบบเพื่อใช้บริการรับกรรม");
+});
+
+test("Repair login gate uses its own title", () => {
+  const html = renderToStaticMarkup(
+    <DiscordLoginGate
+      authenticated={false}
+      loginAction={async () => {}}
+      title="เข้าสู่ระบบเพื่อลงคิวซ่อมไอดี"
+    >
+      {controls()}
+    </DiscordLoginGate>,
+  );
+  expect(html).toContain("เข้าสู่ระบบเพื่อลงคิวซ่อมไอดี");
+  expect(html).not.toContain("เข้าสู่ระบบเพื่อใช้บริการรับกรรม");
 });
