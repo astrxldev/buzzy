@@ -4,7 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin } from "better-auth/plugins";
 import { headers } from "next/headers";
 import { uuidv7 } from "uuidv7";
-import { primaryDb } from "$/db";
+import { db } from "$/db"; // your drizzle instance
 import * as schema from "$/db/schema";
 import { redis } from "./db/redis";
 
@@ -22,8 +22,7 @@ export const auth = betterAuth({
     "http://buzz.sudloh.com",
     "http://app.buzz.svc.cluster.local:3000",
   ],
-  // Session creation and revocation must be visible on the next request.
-  database: drizzleAdapter(primaryDb, {
+  database: drizzleAdapter(db, {
     provider: "pg", // or "mysql", "sqlite"
     schema,
   }),
