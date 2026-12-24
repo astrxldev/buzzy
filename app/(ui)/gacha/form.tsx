@@ -2,6 +2,10 @@
 
 import { BookAlert, SendHorizonal } from "lucide-react";
 import { type ReactNode, useActionState, useState } from "react";
+import {
+  type CatalogCharacter,
+  CharacterSelect,
+} from "@/components/catalog-select";
 import { MobileQueueInfo } from "@/components/mobile-queue-info";
 import { QueueServerSelect } from "@/components/queue-server-select";
 import { ServiceGate } from "@/components/service-gate";
@@ -13,7 +17,6 @@ import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
 import { RulesDialog } from "../rubgram/rules";
 import { submitGacha } from "./actions";
-import { GachaCharacterPicker } from "./character-picker";
 import { MAX_ROLL_COUNT } from "./roll-count";
 
 export function GachaRulesGate({
@@ -55,7 +58,7 @@ export function GachaForm({
   status,
   actions,
 }: {
-  characterOptions: { value: string; label: string }[];
+  characterOptions: CatalogCharacter[];
   display: string;
   loginAction: () => Promise<void>;
   canSubmit: boolean;
@@ -65,7 +68,6 @@ export function GachaForm({
   actions: ReactNode;
 }) {
   const [name, setName] = useState(display.slice(0, 32));
-  const [selected, setSelected] = useState<string[]>([]);
   const [rollCount, setRollCount] = useState("");
   const [server, setServer] = useState("");
   const [error, submit, pending] = useActionState(submitGacha, "");
@@ -114,11 +116,10 @@ export function GachaForm({
             </Field>
             <Field>
               <FieldLabel htmlFor="gacha-characters">ตัวละคร</FieldLabel>
-              <GachaCharacterPicker
+              <CharacterSelect
+                multiple
                 id="gacha-characters"
-                options={characterOptions}
-                value={selected}
-                onValueChange={setSelected}
+                items={characterOptions}
               />
             </Field>
             <Field>

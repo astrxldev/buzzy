@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ComboBox } from "@/components/combobox";
 import Image from "@/components/image";
 import type { characters } from "@/lib/db/schema";
@@ -15,15 +15,20 @@ export type CatalogCharacter = Pick<
 
 export function CharacterSelect({
   items,
+  multiple = false,
+  id,
   defaultValue,
   name = "character",
   placeholder = "ค้นหาตัวละคร",
 }: {
   items: CatalogCharacter[];
+  multiple?: boolean;
+  id?: string;
   defaultValue?: string;
   name?: string;
   placeholder?: string;
 }) {
+  const [selected, setSelected] = useState<string[]>([]);
   const data = useMemo(
     () =>
       items.map((item) => ({
@@ -54,12 +59,26 @@ export function CharacterSelect({
       type="button"
       aria-label={placeholder}
       name={name}
-      id={name}
+      id={id ?? name}
+      selectedValues={multiple ? selected : undefined}
+      onValueSelect={
+        multiple
+          ? (value) =>
+              setSelected((prev) =>
+                prev.includes(value)
+                  ? prev.filter((v) => v !== value)
+                  : [...prev, value],
+              )
+          : undefined
+      }
       placeholder={placeholder}
       emptyLabel="ไม่พบตัวละคร"
       data={data}
       defaultValue={defaultValue}
-      className="h-11 w-full bg-transparent! hover:bg-accent!"
+      className={cn(
+        "h-11 w-full bg-transparent! hover:bg-accent!",
+        multiple && "h-auto min-h-11",
+      )}
     />
   );
 }

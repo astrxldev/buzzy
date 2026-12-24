@@ -29,6 +29,7 @@ export function ComboBox({
   emptyLabel = "None found.",
   trigger,
   onValueSelect,
+  selectedValues,
   defaultValue = "",
   ...props
 }: React.ComponentProps<"button"> & {
@@ -37,6 +38,7 @@ export function ComboBox({
   fuzzy?: boolean;
   emptyLabel?: string;
   trigger?: React.ReactNode;
+  selectedValues?: string[];
   onValueSelect?: (val: string) => void;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -58,20 +60,26 @@ export function ComboBox({
             onSelect={(currentValue) => {
               if (onValueSelect) onValueSelect(currentValue);
               else setValue(currentValue === value ? "" : currentValue);
-              setOpen(false);
+              if (!selectedValues) setOpen(false);
             }}
           >
             {ent.label}
             <Check
               className={cn(
                 "ml-auto",
-                value === ent.value ? "opacity-100" : "opacity-0",
+                (
+                  selectedValues
+                    ? selectedValues.includes(ent.value)
+                    : value === ent.value
+                )
+                  ? "opacity-100"
+                  : "opacity-0",
               )}
             />
           </CommandItem>
         ),
       })),
-    [data, onValueSelect, value],
+    [data, onValueSelect, selectedValues, value],
   );
   const queryLower = query.toLowerCase();
 
@@ -87,13 +95,28 @@ export function ComboBox({
             <Button
               variant="outline"
               role="combobox"
+              id={selectedValues ? id : undefined}
               aria-expanded={open}
               className={cn("w-50 justify-between", className)}
               {...props}
             >
-              {value
-                ? data.find((ent) => ent.value === value)?.label
-                : placeholder}
+              {selectedValues ? (
+                selectedValues.length ? (
+                  <span className="flex min-w-0 flex-wrap gap-2">
+                    {selectedValues.map((v) => (
+                      <span key={v}>
+                        {data.find((ent) => ent.value === v)?.label}
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  placeholder
+                )
+              ) : value ? (
+                data.find((ent) => ent.value === value)?.label
+              ) : (
+                placeholder
+              )}
               <ChevronsUpDown className="opacity-50" />
             </Button>
           )}
@@ -116,7 +139,13 @@ export function ComboBox({
           </Command>
         </PopoverContent>
       </Popover>
-      <input id={id} name={name} type="hidden" value={value} />
+      {selectedValues ? (
+        selectedValues.map((v) => (
+          <input key={v} name={name} type="hidden" value={v} />
+        ))
+      ) : (
+        <input id={id} name={name} type="hidden" value={value} />
+      )}
     </>
   );
 }

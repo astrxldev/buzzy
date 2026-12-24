@@ -6,7 +6,11 @@ import { characters } from "@/lib/db/schema";
 
 export function getCharacterOptions(names?: string[]) {
   return db
-    .select({ label: characters.name, value: characters.name })
+    .select({
+      name: characters.name,
+      image: characters.image,
+      stars: characters.stars,
+    })
     .from(characters)
     .where(names ? inArray(characters.name, names) : undefined)
     .orderBy(characters.name);

@@ -1,17 +1,17 @@
-import { ManualQueueModal } from "../../../../rubgram/admin/manual-modal";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDiscordUsers } from "@/app/api/discord/users/api";
+import { CharacterSelect } from "@/components/catalog-select";
 import { FormInput } from "@/components/form";
 import { QueueServerSelect } from "@/components/queue-server-select";
 import { Input } from "@/components/ui/input";
-import { revalidatePath } from "next/cache";
 import { adminCheck } from "@/lib/auth";
+import { getCharacterOptions } from "@/lib/character-options";
 import { db } from "@/lib/db";
 import { endgameDiscord, endgameServer, gachaEntries } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
 import { UserSelect } from "../../../../rubgram/admin/@modal/manual/client";
-import { GachaCharacterPicker } from "../../../character-picker";
-import { getCharacterOptions } from "@/lib/character-options";
+import { ManualQueueModal } from "../../../../rubgram/admin/manual-modal";
 import { getCharacterSelection } from "../../../catalog";
 import { MAX_ROLL_COUNT, readRollCount } from "../../../roll-count";
 
@@ -73,7 +73,7 @@ export default async function GachaManualCreateModal() {
         <Input placeholder="Dreamgineer" maxLength={32} autoFocus />
       </FormInput>
       <FormInput name="character" label="ตัวละคร">
-        <GachaCharacterPicker options={characterOptions} />
+        <CharacterSelect multiple items={characterOptions} />
       </FormInput>
       <FormInput name="server">
         <QueueServerSelect />
