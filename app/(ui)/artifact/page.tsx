@@ -18,7 +18,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import banner from "#/logos/artifact.webp";
 import { ActionButton } from "@/components/action-button";
-import { ComboBox } from "@/components/combobox";
+import { CharacterSelect } from "@/components/catalog-select";
 import {
   PublicService,
   QueueAvailability,
@@ -59,8 +59,9 @@ export default async function ArtifactFormPage({
     : [];
   const clist = await db
     .select({
-      label: characters.name,
-      value: characters.name,
+      name: characters.name,
+      image: characters.image,
+      stars: characters.stars,
     })
     .from(characters)
     .orderBy(characters.name);
@@ -234,12 +235,8 @@ export default async function ArtifactFormPage({
                         </div>
                         <div className="grid gap-2">
                           <Label htmlFor="character">ตัวละคร*</Label>
-                          <ComboBox
-                            placeholder="ค้นหาตัวละคร"
-                            id="character"
-                            name="character"
-                            data={clist}
-                            className="w-full bg-transparent! hover:bg-accent!"
+                          <CharacterSelect
+                            items={clist}
                             defaultValue={
                               editing ? (q.char ?? undefined) : undefined
                             }

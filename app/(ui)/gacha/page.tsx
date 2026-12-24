@@ -1,9 +1,13 @@
-import { and, count, desc, eq, lte, sql } from "drizzle-orm";
-import banner from "#/logos/gacha.webp";
-import { PublicService, QueueAvailability, ServiceInfo } from "@/components/public-service";
-import { BookAlert, List, Plus, X } from "lucide-react";
+import { and, count, eq, lte, sql } from "drizzle-orm";
+import { BookAlert, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import banner from "#/logos/gacha.webp";
+import {
+  PublicService,
+  QueueAvailability,
+  ServiceInfo,
+} from "@/components/public-service";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -15,19 +19,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { getCharacterOptions } from "@/lib/character-options";
 import { primaryDb } from "@/lib/db";
 import { gachaEntries, gachaSettings } from "@/lib/db/schema";
 import { LiveButton } from "../artifact/live";
-import { getDiscordSession, loginGachaDiscord } from "../rubgram/api";
 import { Watcher } from "../rubgram/admin/client";
-import {
-  DiscordLoginGate,
-  SubmissionListModal,
-  WelcomeScreening,
-} from "../rubgram/client";
+import { getDiscordSession, loginGachaDiscord } from "../rubgram/api";
+import { DiscordLoginGate, WelcomeScreening } from "../rubgram/client";
 import { RulesDialog } from "../rubgram/rules";
 import { cancelOwnGachaEntry } from "./actions";
-import { getCharacterOptions } from "@/lib/character-options";
 import { GachaForm } from "./form";
 
 export const metadata = { title: "รับเปิดกาชา" };
@@ -39,8 +39,8 @@ export default async function GachaPage({
 }) {
   const { ticket } = await searchParams;
   const session = await getDiscordSession();
-  const [pendingEntry, history, settings, pendingCount, position] = await primaryDb.transaction(
-    async (tx) => {
+  const [pendingEntry, selectedEntry, settings, pendingCount, position] =
+    await primaryDb.transaction(async (tx) => {
       const [entry] = session
         ? await tx
             .select()
@@ -52,20 +52,22 @@ export default async function GachaPage({
               ),
             )
         : [];
-      const recent = session
-        ? await tx
-            .select({
-              ticket: gachaEntries.ticket,
-              name: gachaEntries.name,
-              server: gachaEntries.server,
-              bannerLabel: gachaEntries.bannerLabel,
-              status: gachaEntries.status,
-            })
-            .from(gachaEntries)
-            .where(eq(gachaEntries.user, session.uid))
-            .orderBy(desc(gachaEntries.ticket))
-            .limit(20)
-        : [];
+      const ticketId = Number(ticket);
+      const [selected] =
+        session &&
+        Number.isInteger(ticketId) &&
+        ticketId > 0 &&
+        ticketId <= 2147483647
+          ? await tx
+              .select()
+              .from(gachaEntries)
+              .where(
+                and(
+                  eq(gachaEntries.user, session.uid),
+                  eq(gachaEntries.ticket, ticketId),
+                ),
+              )
+          : [];
       const [settings] = await tx
         .select()
         .from(gachaSettings)
@@ -81,28 +83,28 @@ export default async function GachaPage({
         })
         .from(gachaEntries)
         .where(eq(gachaEntries.status, "pending"));
-      return [entry, recent, settings, total, position] as const;
-    },
-  );
+      return [entry, selected, settings, total, position] as const;
+    });
 
-  const entry =
-    history.find((item) => String(item.ticket) === ticket) ?? pendingEntry;
+  const entry = selectedEntry ?? pendingEntry;
   const locked = settings?.locked ?? true;
   const limit = settings?.limit ?? -1;
   const full = limit >= 0 && pendingCount >= limit;
   const canSubmit = !entry && !locked && !full && !!session;
   const characterOptions = canSubmit ? await getCharacterOptions() : [];
 
-  const historyButton = session ? (
-    <SubmissionListModal entries={history}>
-      <Button type="button" variant="outline" size="sm">
-        <List /> รายการคิว
-      </Button>
-    </SubmissionListModal>
-  ) : null;
   const rules = (
     <p>หากลงคิวแล้ววันตู้มาเปิดก่อนที่แอดจะเข้าไปเปิดให้ รอบหน้าที่มาลงจะไม่รับเปิดไอดีนี้อีก</p>
   );
+  const queueStatus = entry
+    ? entry.status === "pending"
+      ? "อยู่ในคิวแล้ว"
+      : "คิวนี้จบแล้ว"
+    : locked
+      ? "ยังไม่เปิดรับคิว"
+      : full
+        ? "คิวเต็มแล้ว"
+        : "เปิดรับคิว";
   const closed = !entry && (locked || full);
   const queueNumber =
     entry && entry.status === "pending" && position > 0
@@ -118,6 +120,7 @@ export default async function GachaPage({
         title="เข้าสู่ระบบเพื่อลงคิวรับเปิดกาชา"
       >
         <PublicService
+          desktopAsideOnly={!entry}
           title="รับเปิดกาชา"
           description="ลงคิวเปิดกาชาเกนชินฟรีในไลฟ์สตรีม เลือกตัวละครที่อยากได้แล้วรอเรียกผ่าน Discord"
           logo={banner}
@@ -125,15 +128,7 @@ export default async function GachaPage({
             <>
               <ServiceInfo title="สถานะบริการ">
                 <p className="text-lg font-semibold text-foreground">
-                  {entry
-                    ? entry.status === "pending"
-                      ? "อยู่ในคิวแล้ว"
-                      : "คิวนี้จบแล้ว"
-                    : locked
-                      ? "ยังไม่เปิดรับคิว"
-                      : full
-                        ? "คิวเต็มแล้ว"
-                        : "เปิดรับคิว"}
+                  {queueStatus}
                 </p>
                 <p>
                   ขณะนี้มี {pendingCount} คิว /{" "}
@@ -147,9 +142,11 @@ export default async function GachaPage({
                     <BookAlert /> อ่านกฎทั้งหมด
                   </Button>
                 </RulesDialog>
-                <Suspense>
-                  <LiveButton />
-                </Suspense>
+                {entry && (
+                  <Suspense>
+                    <LiveButton />
+                  </Suspense>
+                )}
               </ServiceInfo>
             </>
           }
@@ -158,7 +155,7 @@ export default async function GachaPage({
             {entry ? (
               <div
                 aria-live="polite"
-                className="flex flex-col items-start gap-4"
+                className="flex flex-col items-start gap-4 border-b pb-6"
               >
                 <div className="flex flex-col items-center gap-1">
                   <span className="text-3xl font-bold">คิวของคุณคือหมายเลข</span>
@@ -173,7 +170,6 @@ export default async function GachaPage({
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {historyButton}
                   {entry.status === "pending" ? (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
@@ -214,11 +210,11 @@ export default async function GachaPage({
               </div>
             ) : (
               <>
+                <h2 className="text-lg font-semibold">ลงคิวเปิดกาชา</h2>
                 <WelcomeScreening
                   session={session ? { display: session.display } : undefined}
                   rules={rules}
                   loginAction={loginGachaDiscord}
-                  history={historyButton}
                   bypass={closed}
                 >
                   <GachaForm
@@ -227,6 +223,25 @@ export default async function GachaPage({
                     canSubmit={canSubmit}
                     count={pendingCount}
                     limit={limit}
+                    status={queueStatus}
+                    actions={
+                      <>
+                        <Suspense>
+                          <LiveButton />
+                        </Suspense>
+                        <RulesDialog rules={rules}>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="lg:hidden"
+                            aria-label="อ่านกฎทั้งหมด"
+                          >
+                            <BookAlert />
+                          </Button>
+                        </RulesDialog>
+                      </>
+                    }
                   />
                 </WelcomeScreening>
               </>

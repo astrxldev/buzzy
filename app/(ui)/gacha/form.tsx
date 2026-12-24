@@ -1,14 +1,15 @@
 "use client";
 
 import { SendHorizonal } from "lucide-react";
-import { useActionState, useState } from "react";
+import { type ReactNode, useActionState, useState } from "react";
+import { MobileQueueInfo } from "@/components/mobile-queue-info";
 import { QueueServerSelect } from "@/components/queue-server-select";
 import { SimpleTooltip } from "@/components/tooltip";
-import { Kbd } from "@/components/ui/kbd";
-import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
+import { Spinner } from "@/components/ui/spinner";
 import { submitGacha } from "./actions";
 import { GachaCharacterPicker } from "./character-picker";
 import { MAX_ROLL_COUNT } from "./roll-count";
@@ -19,12 +20,16 @@ export function GachaForm({
   canSubmit,
   count,
   limit,
+  status,
+  actions,
 }: {
   characterOptions: { value: string; label: string }[];
   display: string;
   canSubmit: boolean;
   count: number;
   limit: number;
+  status: string;
+  actions: ReactNode;
 }) {
   const [name, setName] = useState(display.slice(0, 32));
   const [selected, setSelected] = useState<string[]>([]);
@@ -38,7 +43,7 @@ export function GachaForm({
           id="gacha-form"
           action={submit}
           inert={!canSubmit}
-          className="grid max-w-md gap-3"
+          className="grid w-full gap-3"
         >
           <FieldGroup className="gap-3">
             <Field>
@@ -102,9 +107,11 @@ export function GachaForm({
           </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-6">
-        <div className="flex items-center gap-2">
-          <Kbd>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-6">
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className="ml-auto flex items-center gap-2">
+          <MobileQueueInfo count={count} limit={limit} status={status} />
+          <Kbd className="hidden lg:inline-flex">
             {count} / {limit < 0 ? "∞" : limit} คิว
           </Kbd>
           <SimpleTooltip text="ลงคิว">
@@ -114,7 +121,7 @@ export function GachaForm({
               aria-label="ลงคิว"
               disabled={!canSubmit || pending || !characterOptions.length}
             >
-              {pending ? <Spinner /> : <SendHorizonal />}
+              {pending ? <Spinner /> : <SendHorizonal />} ลงคิว
             </Button>
           </SimpleTooltip>
         </div>

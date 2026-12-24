@@ -17,7 +17,10 @@ import { toast } from "sonner";
 import GuideImage1 from "#/guide/1.png";
 import GuideImage2 from "#/guide/2.png";
 import Avatar from "@/components/avatar";
-import { ComboBox } from "@/components/combobox";
+import {
+  type CatalogCharacter,
+  CharacterSelect,
+} from "@/components/catalog-select";
 import { HorizontalDiv } from "@/components/horizontal";
 import { ServiceGate } from "@/components/service-gate";
 import { SimpleTooltip } from "@/components/tooltip";
@@ -47,10 +50,7 @@ export function CharacterChooser({
   uid: defaultUid = "",
   char: defaultChar,
 }: {
-  clist: {
-    value: string;
-    label: string;
-  }[];
+  clist: CatalogCharacter[];
   uid?: string;
   char?: string;
 }) {
@@ -143,13 +143,7 @@ export function CharacterChooser({
         )}
       </Label>
       {manual ? (
-        <ComboBox
-          placeholder="ค้นหาตัวละคร"
-          id="character"
-          name="character"
-          data={clist}
-          className="w-full bg-transparent! hover:bg-accent!"
-        />
+        <CharacterSelect items={clist} defaultValue={defaultChar} />
       ) : (
         <HorizontalDiv magnitude={2}>
           {isError ? (

@@ -25,6 +25,8 @@ export function ComboBox({
   id,
   name,
   className,
+  fuzzy = false,
+  emptyLabel = "None found.",
   trigger,
   onValueSelect,
   defaultValue = "",
@@ -32,6 +34,8 @@ export function ComboBox({
 }: React.ComponentProps<"button"> & {
   data: { value: string; label: React.ReactNode; context?: string[] }[];
   placeholder?: string;
+  fuzzy?: boolean;
+  emptyLabel?: string;
   trigger?: React.ReactNode;
   onValueSelect?: (val: string) => void;
 }) {
@@ -50,6 +54,7 @@ export function ComboBox({
           <CommandItem
             key={ent.value}
             value={ent.value}
+            keywords={ent.context}
             onSelect={(currentValue) => {
               if (onValueSelect) onValueSelect(currentValue);
               else setValue(currentValue === value ? "" : currentValue);
@@ -66,8 +71,7 @@ export function ComboBox({
           </CommandItem>
         ),
       })),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [data],
+    [data, onValueSelect, value],
   );
   const queryLower = query.toLowerCase();
 
@@ -94,18 +98,18 @@ export function ComboBox({
             </Button>
           )}
         </PopoverTrigger>
-        <PopoverContent className="w-100 p-0">
-          <Command shouldFilter={false}>
+        <PopoverContent className="w-100 max-w-[calc(100vw-2rem)] p-0">
+          <Command shouldFilter={fuzzy}>
             <CommandInput
-              onValueChange={setQuery}
+              onValueChange={fuzzy ? undefined : setQuery}
               placeholder={placeholder}
               className="h-9"
             />
             <CommandList>
-              <CommandEmpty>None found.</CommandEmpty>
+              <CommandEmpty>{emptyLabel}</CommandEmpty>
               <CommandGroup>
                 {list
-                  .filter((e) => e.context.includes(queryLower))
+                  .filter((e) => fuzzy || e.context.includes(queryLower))
                   .map((e) => e.comp)}
               </CommandGroup>
             </CommandList>

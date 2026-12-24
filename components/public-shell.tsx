@@ -9,6 +9,7 @@ import {
   Heart,
   Home,
   ListOrdered,
+  Sparkles,
   Swords,
   Trophy,
   Wrench,
@@ -70,6 +71,7 @@ const serviceTabs = [
 ];
 const services = [{ href: "/", label: "หน้าแรก", icon: Home }, ...serviceTabs];
 const more = [
+  { href: "/gacha", label: "รับเปิดกาชา", icon: Sparkles },
   { href: "/repair", label: "ซ่อมไอดี", icon: Wrench },
   { href: "/donate", label: "โดเนทขึ้นจอ", icon: Heart },
   { href: "/donate/top", label: "อันดับผู้สนับสนุน", icon: Trophy },
@@ -291,9 +293,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const trigger = useRef<HTMLButtonElement>(null);
   const compact =
-    pathname === "/artifact" ||
-    pathname === "/rubgram" ||
-    pathname === "/tl" ||
+    serviceTabs.some((item) => item.href === pathname) ||
     pathname.startsWith("/tl/");
   const [open, setOpen] = useState(!compact);
   const [tabsVisible, setTabsVisible] = useState(true);
@@ -347,11 +347,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
               )}
             >
               {current?.label ??
-                (pathname === "/gacha"
-                  ? "รับเปิดกาชา"
-                  : pathname.endsWith("/complete")
-                    ? "อัพโหลดสลิปเรียบร้อย"
-                    : "อัพโหลดสลิปโดเนท")}
+                (pathname.endsWith("/complete")
+                  ? "อัพโหลดสลิปเรียบร้อย"
+                  : "อัพโหลดสลิปโดเนท")}
             </span>
             <button
               type="button"
