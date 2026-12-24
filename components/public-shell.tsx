@@ -63,7 +63,7 @@ const more = [
   { href: "/repair", label: "ซ่อมไอดี", icon: Wrench },
   { href: "/donate", label: "โดเนทขึ้นจอ", icon: Heart },
   { href: "/donate/top", label: "อันดับผู้สนับสนุน", icon: Trophy },
-  { href: "/guide", label: "ไกด์ตัวละคร", icon: BookOpen },
+  { href: "https://guide.sudloh.com/", label: "ไกด์ตัวละคร", icon: BookOpen },
   {
     href: "https://guide.sudloh.com/commission",
     label: "คอมมิชชั่น",

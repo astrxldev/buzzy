@@ -72,7 +72,7 @@ export default function Home() {
         <div className="grid gap-3 sm:grid-cols-2">
           {[
             { href: "/donate", label: "โดเนทขึ้นจอ", image: DonateLogo },
-            { href: "/guide", label: "ไกด์ตัวละคร", image: GuideLogo },
+            { href: "https://guide.sudloh.com/", label: "ไกด์ตัวละคร", image: GuideLogo },
             {
               href: "https://guide.sudloh.com/commission",
               label: "คอมมิชชั่นคำนวณดาเมจ",
