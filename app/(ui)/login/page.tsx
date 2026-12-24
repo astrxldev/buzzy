@@ -96,9 +96,9 @@ export default function LoginPage({
                   <div className="flex size-8 items-center justify-center rounded-md">
                     <UserLock className="size-6" />
                   </div>
-                  <span className="sr-only">Buzzy</span>
+                  <span className="sr-only">เกนชินไม่ใช่เกมมือถือ</span>
                 </Link>
-                <h1 className="text-xl font-bold">Welcome to Buzzy.</h1>
+                <h1 className="text-xl font-bold">เข้าสู่ระบบ</h1>
                 <div className="text-center text-sm">
                   Don&apos;t have an account?{" "}
                   <a
@@ -116,7 +116,7 @@ export default function LoginPage({
                     id="name"
                     name="name"
                     type="text"
-                    placeholder="Mr. Buzz"
+                    placeholder="ชื่อของคุณ"
                     required
                     autoFocus
                   />

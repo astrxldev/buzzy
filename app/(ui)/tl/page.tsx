@@ -42,11 +42,11 @@ export default async function TierlistSelectionPage() {
     .orderBy(tierlistTypes.id);
 
   return (
-    <div className="flex min-w-0 flex-col gap-6 py-2">
+    <div className="flex min-w-0 flex-col gap-4 md:gap-6 md:py-2">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold md:text-3xl">จัดเทียร์ลิสต์</h1>
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-          ระบบจัดเทียร์ลิสต์ตัวละครของคอนเทนต์เอนเกม เลือกโหมดและเวอร์ชันเพื่อเริ่มจัด
+          ระบบจัดเทียร์ลิสต์ตัวละครของคอนเทนต์เอนเกม
         </p>
       </header>
       {vers.map((t) => (

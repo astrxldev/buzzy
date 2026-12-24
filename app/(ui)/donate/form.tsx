@@ -69,7 +69,7 @@ const Schema = z
     message: z.string().max(500, "ข้อความยาวสุด 200 ตัวอักษร").default(""),
     amount: z.coerce
       .number("จำนวนต้องเป็นตัวเลข")
-      .min(1, "โดเนทขั้นต่ำ 1 บาท")
+      .min(10, "โดเนทขั้นต่ำ 10 บาท")
       .max(100000, "โดเนทได้ไม่เกิน 1 แสนบาท"),
     image: z.file().optional(),
     sound: z.file().optional(),
@@ -311,29 +311,29 @@ export default async function DonationForm({
       id={manual ? "donate-admin-manual" : "tip"}
       inDialog={manual}
       onSubmit={submit}
-      values={manual ? { sendAlert: true } : undefined}
+      values={manual ? { sendAlert: true, amount: "10" } : { amount: "10" }}
     >
       <section
         aria-label="ข้อมูลผู้โดเนท"
         className={
           manual
             ? "flex flex-col items-center gap-2 sm:flex-row sm:items-end"
-            : "flex flex-col items-center gap-4 sm:flex-row sm:items-end"
+            : "flex items-center gap-3 sm:items-end sm:gap-4"
         }
       >
-        <FormInput name="image" className="w-fit">
+        <FormInput name="image" className="flex w-fit shrink-0">
           <Cropper />
         </FormInput>
-        <div className="grid w-full grow gap-4 [&>label]:-mb-2">
+        <div className="grid min-w-0 w-full grow gap-4">
           <FormInput name="name" label="ชื่อ" subLabel="ไม่จำเป็น">
             <Input placeholder="Anonymous" />
           </FormInput>
           <FormInput
             name="amount"
             label="จำนวนโดเนท"
-            subLabel="ขึ้นจอขั้นต่ำ 10 บาท"
+            subLabel="ขั้นต่ำ 10 บาท"
           >
-            <DonationAmountInput placeholder="ขั้นต่ำ 1 บาท" />
+            <DonationAmountInput type="number" min={10} step="any" inputMode="decimal" placeholder="ขั้นต่ำ 10 บาท" />
           </FormInput>
         </div>
       </section>
@@ -430,33 +430,6 @@ export default async function DonationForm({
                       <DownloadButton />
                     </div>
                   </div>
-                  <section
-                    aria-labelledby="mobile-banking-instructions"
-                    className="flex min-w-0 flex-col gap-3 sm:hidden"
-                  >
-                    <h3
-                      id="mobile-banking-instructions"
-                      className="text-sm font-semibold"
-                    >
-                      วิธีโอนผ่านแอปธนาคารและแนบสลิป
-                    </h3>
-                    <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm leading-relaxed text-muted-foreground">
-                      <li>
-                        ใส่จำนวนโดเนท แล้วกดดาวน์โหลด QR Code เพื่อบันทึกรูปลงมือถือ
-                      </li>
-                      <li>
-                        เปิดแอปธนาคาร เลือกสแกน QR แล้วเลือกรูป QR Code ที่บันทึกไว้
-                      </li>
-                      <li>
-                        ตรวจสอบชื่อผู้รับและยอดเงินก่อนยืนยันการโอน จากนั้นบันทึกสลิปที่มี QR
-                        Code
-                      </li>
-                      <li>
-                        กลับมาหน้านี้ แนบสลิปด้านล่าง แล้วกดโดเนท หากเปิดหน้านี้บนคอมพิวเตอร์
-                        ให้กดอัพโหลดสลิปจากมือถือ
-                      </li>
-                    </ol>
-                  </section>
                   </div>
                   <div className="min-w-0 rounded-xl border bg-card/50 p-4">
                     <h3 className="mb-3 text-sm font-semibold">

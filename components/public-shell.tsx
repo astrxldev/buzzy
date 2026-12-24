@@ -3,8 +3,13 @@
 import {
   ArrowUpRight,
   BookOpen,
+  Calculator,
+  ChevronDown,
+  Feather,
   Heart,
   Home,
+  ListOrdered,
+  Swords,
   Trophy,
   Wrench,
 } from "lucide-react";
@@ -21,7 +26,9 @@ import {
 } from "react";
 import Banner from "#/banner_t.webp";
 import SiteIcon from "#/favicon.webp";
-import ArtifactIcon from "#/icon/artifact-sidebar.webp";
+import ArtifactLogo from "#/logos/artifact.webp";
+import RubgramLogo from "#/logos/rubgram.webp";
+import TierlistLogo from "#/logos/tierlist.webp";
 import {
   Sidebar,
   SidebarContent,
@@ -38,27 +45,30 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
-const services = [
-  { href: "/", label: "หน้าหลัก", short: "หน้าหลัก", icon: Home },
+const serviceTabs = [
   {
     href: "/artifact",
+    logo: ArtifactLogo,
     label: "เสือกไอดีชาวบ้าน",
     short: "อาร์ติแฟกต์",
-    icon: "/icon/artifact-sidebar.webp",
+    icon: Feather,
   },
   {
     href: "/rubgram",
+    logo: RubgramLogo,
     label: "รับกรรมแทนทางบ้าน",
     short: "รับกรรม",
-    icon: "/icon/genshin-handbook.png",
+    icon: Swords,
   },
   {
     href: "/tl",
+    logo: TierlistLogo,
     label: "จัดเทียร์ลิสต์",
     short: "เทียร์ลิสต์",
-    icon: "/icon/genshin-characters.png",
+    icon: ListOrdered,
   },
 ];
+const services = [{ href: "/", label: "หน้าแรก", icon: Home }, ...serviceTabs];
 const more = [
   { href: "/repair", label: "ซ่อมไอดี", icon: Wrench },
   { href: "/donate", label: "โดเนทขึ้นจอ", icon: Heart },
@@ -67,7 +77,7 @@ const more = [
   {
     href: "https://guide.sudloh.com/commission",
     label: "คอมมิชชั่น",
-    icon: ArrowUpRight,
+    icon: Calculator,
   },
 ];
 export function isPublicShellRoute(path: string) {
@@ -173,7 +183,7 @@ function Navigation({ pathname }: { pathname: string }) {
                   <SidebarMenuButton
                     asChild
                     variant="line"
-                    className="min-h-11 py-1 md:min-h-8 group-data-[collapsible=icon]:min-h-8"
+                    className="min-h-11 py-1 group-data-[collapsible=icon]:min-h-8 md:min-h-8"
                     tooltip={item.label}
                     isActive={item.href === activeHref}
                   >
@@ -188,29 +198,14 @@ function Navigation({ pathname }: { pathname: string }) {
                             : undefined
                       }
                     >
-                      {item.href === "/artifact" ? (
-                        <Image
-                          src={ArtifactIcon}
-                          alt=""
-                          width={16}
-                          height={16}
-                          className="size-4 shrink-0 mix-blend-multiply dark:invert dark:mix-blend-screen"
-                        />
-                      ) : typeof item.icon === "string" ? (
-                        <span
-                          aria-hidden="true"
-                          className="size-4 shrink-0 bg-current"
-                          style={{
-                            maskImage: `url(${item.icon})`,
-                            maskSize: "contain",
-                            maskPosition: "center",
-                            maskRepeat: "no-repeat",
-                          }}
-                        />
-                      ) : (
-                        <item.icon />
-                      )}
+                      <item.icon aria-hidden />
                       <span>{item.label}</span>
+                      {item.href.startsWith("https://") && (
+                        <ArrowUpRight
+                          aria-hidden
+                          className="ml-auto group-data-[collapsible=icon]:hidden"
+                        />
+                      )}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -227,20 +222,51 @@ function Navigation({ pathname }: { pathname: string }) {
               duration: reducedMotion ? 0 : 0.3,
               ease: [0.2, 0.8, 0.2, 1],
             }}
-            className="pointer-events-none absolute start-2 top-0 z-10 w-0.5"
+            className="pointer-events-none absolute top-0 left-2 z-10 w-0.5"
           >
             <span className="absolute inset-x-0 inset-y-1.5 rounded-full bg-primary" />
           </motion.span>
         )}
       </SidebarContent>
-      <SidebarFooter className="border-t p-4">
-        <Link
-          aria-label="Discord"
-          className="truncate text-sm text-muted-foreground"
-          href="https://discord.gg/MWBk4JkefF"
-        >
-          Discord ↗
-        </Link>
+      <SidebarFooter className="border-t">
+        <SidebarMenu className="gap-0.5">
+          {[
+            {
+              href: "https://www.youtube.com/@Genshinmaichaigamemurtur",
+              label: "YouTube",
+              icon: "/icon/youtube.svg",
+            },
+            {
+              href: "https://discord.gg/MWBk4JkefF",
+              label: "Discord",
+              icon: "/icon/discord.svg",
+            },
+          ].map(({ href, label, icon }) => (
+            <SidebarMenuItem key={href}>
+              <SidebarMenuButton
+                asChild
+                tooltip={label}
+                className="min-h-11 py-1 group-data-[collapsible=icon]:min-h-8 md:min-h-8"
+              >
+                <Link href={href} onClick={() => setOpenMobile(false)}>
+                  <Image
+                    src={icon}
+                    alt=""
+                    width={16}
+                    height={16}
+                    unoptimized
+                    className="shrink-0"
+                  />
+                  <span>{label}</span>
+                  <ArrowUpRight
+                    aria-hidden
+                    className="ml-auto group-data-[collapsible=icon]:hidden"
+                  />
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
       </SidebarFooter>
     </>
   );
@@ -254,6 +280,7 @@ function PublicSidebarToggle({
   return (
     <SidebarTrigger
       ref={trigger}
+      className="max-md:size-11"
       aria-label="เปิดหรือปิดเมนู"
       aria-expanded={isMobile ? openMobile : open}
       aria-controls="public-navigation"
@@ -263,6 +290,17 @@ function PublicSidebarToggle({
 export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const trigger = useRef<HTMLButtonElement>(null);
+  const compact =
+    pathname === "/artifact" ||
+    pathname === "/rubgram" ||
+    pathname === "/tl" ||
+    pathname.startsWith("/tl/");
+  const [open, setOpen] = useState(!compact);
+  const [tabsVisible, setTabsVisible] = useState(true);
+  useLayoutEffect(() => {
+    setOpen(!compact);
+  }, [pathname, compact]);
+
   if (!isPublicShellRoute(pathname)) return children;
   const current = [...services, ...more].find(
     (item) =>
@@ -270,7 +308,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       (item.href === "/tl" && pathname.startsWith("/tl/")),
   );
   return (
-    <SidebarProvider>
+    <SidebarProvider lang="th" open={open} onOpenChange={setOpen}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-background focus:p-3"
@@ -302,20 +340,46 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 className="h-10 w-24 object-contain"
               />
             </Link>
-            <span className="truncate text-sm font-semibold">
+            <span
+              className={cn(
+                "truncate text-sm font-semibold",
+                !pathname.startsWith("/donate/slip/") && "max-md:hidden",
+              )}
+            >
               {current?.label ??
                 (pathname === "/gacha"
                   ? "รับเปิดกาชา"
                   : pathname.endsWith("/complete")
-                  ? "อัพโหลดสลิปเรียบร้อย"
-                  : "อัพโหลดสลิปโดเนท")}
+                    ? "อัพโหลดสลิปเรียบร้อย"
+                    : "อัพโหลดสลิปโดเนท")}
             </span>
+            <button
+              type="button"
+              className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-muted md:hidden"
+              aria-expanded={tabsVisible}
+              aria-controls="mobile-service-tabs"
+              aria-label={tabsVisible ? "ซ่อนเมนูบริการ" : "แสดงเมนูบริการ"}
+              onClick={() => setTabsVisible((visible) => !visible)}
+            >
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "size-5 transition-transform duration-200 motion-reduce:transition-none",
+                  tabsVisible && "rotate-180",
+                )}
+              />
+            </button>
           </div>
           <nav
+            id="mobile-service-tabs"
             aria-label="บริการหลัก"
-            className="grid grid-cols-4 border-t md:hidden"
+            inert={!tabsVisible}
+            className={cn(
+              "grid grid-cols-3 overflow-hidden transition-[height,opacity] duration-200 ease-in-out motion-reduce:transition-none md:hidden",
+              tabsVisible ? "h-12 opacity-100" : "h-0 opacity-0",
+            )}
           >
-            {services.map((item) => (
+            {serviceTabs.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -334,7 +398,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
                     : "border-transparent text-muted-foreground",
                 )}
               >
-                {item.short}
+                <Image
+                  src={item.logo}
+                  alt={item.short}
+                  loading="eager"
+                  sizes="96px"
+                  className="h-11 w-full max-w-24 object-contain"
+                />
               </Link>
             ))}
           </nav>
@@ -342,10 +412,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className={cn(
-            "mx-auto w-full max-w-7xl flex-1 px-4 py-4 md:py-6 lg:px-8",
-            pathname === "/" && "lg:py-10",
-          )}
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 md:py-6 lg:px-8"
         >
           {children}
         </main>

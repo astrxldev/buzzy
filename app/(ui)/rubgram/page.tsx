@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/select";
 import { db } from "@/lib/db";
 import { endgameSubmissions } from "@/lib/db/schema";
+import { MobileQueueActions, MobileQueueInfo } from "@/components/mobile-queue-info";
 import { LiveButton } from "../artifact/live";
 import { generateQrcode } from "../donate/api";
 import { SlipUpload } from "./admin/@modal/manual/client";
@@ -136,11 +137,22 @@ export default async function EndgamePage({
 
   const qrcode = q ? await generateQrcode(q.price) : "";
 
+  const queueStatus = q
+    ? q.paid
+      ? "ยืนยันคิวแล้ว"
+      : "รอชำระเงิน"
+    : config.locked
+      ? "ปิดรับแล้ว"
+      : config.full
+        ? "คิวเต็มแล้ว"
+        : "เปิดรับคิว";
+
   return (
     <QueueAvailability closed={closed} full={!!config.full}>
     <DiscordLoginGate authenticated={!!session} bypass={closed}>
       <EndgameFormWrapper id="mainform" type={q ? "payment" : "registration"}>
         <PublicService
+          desktopAsideOnly={!q?.paid}
           title="รับกรรมแทนทางบ้าน"
           description="รับเล่นคอนเทนต์เอนเกมเกนชินแทนคนดู เลือกบริการ ตรวจสอบยอด แล้วชำระเงินเพื่อยืนยันคิว"
           logo={banner}
@@ -148,15 +160,7 @@ export default async function EndgamePage({
             <>
               <ServiceInfo title="สถานะบริการ">
                 <p className="text-lg font-semibold text-foreground">
-                  {q
-                    ? q.paid
-                      ? "ยืนยันคิวแล้ว"
-                      : "รอชำระเงิน"
-                    : config.locked
-                      ? "ปิดรับแล้ว"
-                      : config.full
-                        ? "คิวเต็มแล้ว"
-                        : "เปิดรับคิว"}
+                  {queueStatus}
                 </p>
                 <p>
                   ขณะนี้มี {count} คิว / {config.limit < 0 ? "ไม่จำกัด" : `${config.limit} คิว`}
@@ -269,7 +273,7 @@ export default async function EndgamePage({
                               id="name"
                               name="name"
                               type="text"
-                              placeholder={session?.display || "Mr. Buzz"}
+                              placeholder={session?.display || "ชื่อของคุณ"}
                               autoComplete="name"
                               maxLength={32}
                               required
@@ -305,8 +309,9 @@ export default async function EndgamePage({
                       </>
                     )}
                   </div>
+                  {!q && <div className="text-right lg:hidden"><PriceEstimation /></div>}
                   <div className="flex flex-wrap items-center gap-3 border-t pt-6 justify-between">
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {q && (
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -331,9 +336,19 @@ export default async function EndgamePage({
                       <Suspense>
                         <LiveButton />
                       </Suspense>
+                      {!q?.paid && (
+                        <MobileQueueActions RulesDialog={RulesDialog} />
+                      )}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Kbd>
+                    <div className="ml-auto flex items-center gap-2">
+                      {!q?.paid && (
+                        <MobileQueueInfo
+                          count={count}
+                          limit={config.limit}
+                          status={queueStatus}
+                        />
+                      )}
+                      <Kbd className={q?.paid ? undefined : "hidden lg:inline-flex"}>
                         {count} / {config.limit < 0 ? "∞" : config.limit} คิว
                       </Kbd>
                       <SimpleTooltip text="ถัดไป">

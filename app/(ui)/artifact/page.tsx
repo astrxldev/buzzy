@@ -40,6 +40,7 @@ import {
   WarningDialog,
 } from "./client";
 import { ArtifactFormWrapper } from "./form";
+import { MobileQueueActions, MobileQueueInfo } from "@/components/mobile-queue-info";
 import { LiveButton } from "./live";
 import { RulesDialog } from "./rules";
 
@@ -85,6 +86,12 @@ export default async function ArtifactFormPage({
       ? "text-amber-600 dark:text-amber-400"
       : "text-emerald-600 dark:text-emerald-400";
 
+  const queueStatus = config.locked
+    ? "ปิดรับแล้ว"
+    : full
+      ? "คิวเต็มแล้ว"
+      : "เปิดรับคิว";
+
   return (
     <QueueAvailability closed={closed} full={full}>
     <ServiceGate
@@ -113,8 +120,9 @@ export default async function ArtifactFormPage({
     <Disclaimer bypass={!!editing || !!q || closed}>
     <PublicService
       contentFirst
+      desktopAsideOnly
       title="เสือกไอดีชาวบ้าน"
-      description="ลงคิวดูอาร์ติแฟกต์เกนชินในไลฟ์สตรีม เลือกตัวละครและฝากคำถามที่อยากให้บัซช่วยดู"
+      description="ลงคิวดูอาร์ติแฟกต์เกนชินในไลฟ์สตรีม เลือกตัวละครและฝากคำถามเกี่ยวกับอาร์ติแฟกต์"
       logo={banner}
       aside={
         <div className="flex flex-col gap-6 [&>div+div]:pt-0">
@@ -152,11 +160,7 @@ export default async function ArtifactFormPage({
           >
             <p className={`flex items-center gap-2 text-lg font-semibold ${queueStatusColor}`}>
               <QueueStatusIcon className="size-5 shrink-0" aria-hidden="true" />
-              {config.locked
-                ? "ปิดรับแล้ว"
-                : config.limit >= 0 && count >= config.limit
-                  ? "คิวเต็มแล้ว"
-                  : "เปิดรับคิว"}
+              {queueStatus}
             </p>
             <p className="flex items-start gap-2">
               <UsersRound className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -183,11 +187,6 @@ export default async function ArtifactFormPage({
               }
               className="contents"
             >
-              <div className="flex flex-col gap-2">
-                <h2 className="text-lg font-semibold">
-                  {editing ? "แก้ไขข้อมูล" : "ข้อมูลลงคิว"}
-                </h2>
-              </div>
               <ArtifactFormWrapper
                 id="mainform"
                 edit={q ? { token: q.editToken, sub: q.id } : undefined}
@@ -202,7 +201,7 @@ export default async function ArtifactFormPage({
                         id="name"
                         name="name"
                         type="text"
-                        placeholder="Mr.Buzz"
+                        placeholder="ชื่อของคุณ"
                         autoComplete="name"
                         maxLength={64}
                         required
@@ -261,7 +260,7 @@ export default async function ArtifactFormPage({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 border-t pt-6 justify-between">
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {editing ? (
                       <Button variant="destructive" asChild>
                         <Link href="?">ยกเลิก</Link>
@@ -271,8 +270,14 @@ export default async function ArtifactFormPage({
                         <LiveButton />
                       </Suspense>
                     )}
+                    <MobileQueueActions RulesDialog={RulesDialog} />
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="ml-auto flex items-center gap-2">
+                    <MobileQueueInfo
+                      count={count}
+                      limit={config.limit}
+                      status={<span className={queueStatusColor}>{queueStatus}</span>}
+                    />
                     <SimpleTooltip text="ส่งเลยจัฟลูกพี่">
                       <ActionButton
                         type="submit"

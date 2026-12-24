@@ -197,7 +197,6 @@ export default async function RepairPage() {
                     <Kbd>{statusLabel[ticket.status]}</Kbd>
                   </p>
                 )}
-                <h2 className="text-lg font-semibold">ข้อมูลลงคิว</h2>
                 <WelcomeScreening
                   session={session ? { display: session.display } : undefined}
                   rules={rules}

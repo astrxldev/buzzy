@@ -46,7 +46,7 @@ export default async function TierlistSelectionPage({
     .where(eq(tierlistTypes.id, typeId));
 
   return (
-    <div className="flex min-w-0 flex-col gap-6 py-2">
+    <div className="flex min-w-0 flex-col gap-4 md:gap-6 md:py-2">
       {vers.map((t) => (
         <div className="flex min-w-0 flex-col gap-3" key={t.id}>
           <Link

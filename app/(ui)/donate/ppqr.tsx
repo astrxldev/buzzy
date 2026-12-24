@@ -13,33 +13,38 @@ import {
 
 export function DynamicPPQR() {
   const form = useFormContext();
-  const [current, setCurrent] = useState(form.values.amount as string);
+  const [current, setCurrent] = useState("");
   const [qrcode, setQrcode] = useState("");
   const [changed, setChanged] = useState(false);
 
   useEffect(() => {
     const amount = form.values.amount as string;
-    if (!amount || Number.isNaN(Number(amount))) {
+    if (!Number.isFinite(Number(amount)) || Number(amount) < 10) {
       setCurrent("");
       setQrcode("");
       setChanged(false);
       return;
     }
-    let timeout: any;
+    let cancelled = false;
+    let timeout: ReturnType<typeof setTimeout>;
+    setChanged(false);
     generateQrcode(amount).then(
-      (v) => (
+      (v) => !cancelled && (
         setQrcode(v),
         setCurrent(amount),
         setChanged(true),
         (timeout = setTimeout(() => setChanged(false), 2000))
       ),
     );
-    return () => clearTimeout(timeout);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
   }, [form.values.amount]);
   return (
     <Tooltip open={changed}>
       <TooltipTrigger asChild>
-        {form.values.amount ? (
+        {Number(form.values.amount) >= 10 ? (
           current === form.values.amount ? (
             <div className="w-2/5 min-w-0 max-w-48 shrink-0 rounded bg-white p-2">
               <QRCode value={qrcode} size={256} className="h-auto w-full" />

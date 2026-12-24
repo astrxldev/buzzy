@@ -119,7 +119,7 @@ export default async function AdminLayout({
                 >
                   <span>
                     <Computer className="size-5!" />
-                    <span className="text-base font-semibold">Buzzy Inc.</span>
+                    <span className="text-base font-semibold">ระบบจัดการ</span>
                   </span>
                 </SidebarMenuButton>
               </Link>

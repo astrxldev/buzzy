@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ActionSubmitContext } from "./action-submit-provider";
 
+export class ActionCancelled extends Error {}
+
 export function ActionButton({
   action,
   children,
@@ -40,9 +42,10 @@ export function ActionButton({
           if (action !== "provider") await action();
           setState(2);
         } catch (e) {
+          setState(0);
+          if (e instanceof ActionCancelled) return;
           toast.error("An error occured!");
           console.error(e);
-          setState(0);
         }
       }}
     >

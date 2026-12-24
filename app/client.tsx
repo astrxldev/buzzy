@@ -107,7 +107,7 @@ export function VersionCheck({ headless = false }: { headless?: boolean }) {
 
   return debug ? (
     <div className="absolute right-0 bottom-0 m-2 flex flex-col gap-2 rounded border bg-card px-1 opacity-20 transition-opacity hover:opacity-100 active:pointer-events-none">
-      Buzz ({ver.current.split("-")[0] || "..."})
+      Version ({ver.current.split("-")[0] || "..."})
       <pre>{stringify(debugData, null, 2)}</pre>
     </div>
   ) : (

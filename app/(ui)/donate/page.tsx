@@ -8,13 +8,14 @@ import DonationForm from "./form";
 export default function DonatePage() {
   return (
     <PublicService
+      desktopAsideOnly
       title="โดเนทขึ้นจอ"
       description="ส่งข้อความและสนับสนุนช่อง เลือกวิธีชำระเงินแล้วส่งสลิปหรือใส่ลิงก์อั่งเปาเพื่อยืนยัน"
       logo={DonateLogo}
       aside={
         <>
           <ServiceInfo title="ก่อนโดเนท">
-            <p>โดเนทได้ตั้งแต่ 1 บาท ข้อความขึ้นไลฟ์สตรีมเมื่อโดเนทตั้งแต่ 10 บาท</p>
+            <p>โดเนทขั้นต่ำ 10 บาทเพื่อส่งข้อความขึ้นไลฟ์สตรีม</p>
             <p>สำหรับ PromptPay ให้ตรวจสอบยอดเงินก่อนโอน แล้วแนบสลิปในฟอร์ม</p>
             <p>หากโอนด้วยมือถือ สามารถสแกน QR สำหรับอัพโหลดสลิปจากอีกเครื่องได้</p>
           </ServiceInfo>

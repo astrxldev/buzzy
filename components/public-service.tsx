@@ -10,6 +10,7 @@ export function PublicService({
   logo,
   aside,
   contentFirst = false,
+  desktopAsideOnly = false,
   children,
 }: {
   title: string;
@@ -17,18 +18,19 @@ export function PublicService({
   logo: StaticImageData;
   aside: ReactNode;
   contentFirst?: boolean;
+  desktopAsideOnly?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-6 py-4 md:py-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+    <div className="flex flex-col gap-4 lg:gap-6 lg:py-6">
+      <header className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
         <Image
           src={logo}
           alt=""
           loading="eager"
           width={220}
           height={110}
-          className="h-24 w-48 shrink-0 object-contain"
+          className="hidden h-24 w-48 shrink-0 object-contain md:block"
         />
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-bold md:text-3xl">{title}</h1>
@@ -43,7 +45,7 @@ export function PublicService({
             {children}
           </div>
         )}
-        <aside className="flex min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-1">
+        <aside className={`${desktopAsideOnly ? "hidden lg:flex" : "flex"} min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-1`}>
           {aside}
         </aside>
         {!contentFirst && (

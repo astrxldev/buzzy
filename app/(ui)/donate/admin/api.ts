@@ -37,7 +37,7 @@ export async function testPopup() {
 
   sse.donate.pub("ping", {
     id: "test",
-    name: "Mr. Buzz",
+    name: "ผู้ทดสอบ",
     message: "นี่คือข้อความทดสอบโดเนท",
     amount: 67,
   });

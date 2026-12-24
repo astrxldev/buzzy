@@ -59,7 +59,7 @@ export default function ErrorPage() {
               กลับหน้าแรก
             </Button>
           </Link>
-          <Link href="https://status.sudloh.com">
+          <Link href="https://status.astrxl.dev/buzz.sudloh.com">
             <Button variant="link" className="text-secondary-foreground">
               <Activity />
               สถานะเว็บไซต์

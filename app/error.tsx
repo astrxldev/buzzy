@@ -103,7 +103,7 @@ export default function ErrorPage({
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <Link href="https://status.sudloh.com" className="m-2 mr-0">
+          <Link href="https://status.astrxl.dev/buzz.sudloh.com" className="m-2 mr-0">
             <Button variant="link" className="text-secondary-foreground">
               <Activity />
               สถานะเว็บไซต์

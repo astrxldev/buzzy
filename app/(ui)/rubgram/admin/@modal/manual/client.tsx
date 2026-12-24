@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/multi-select";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import { ActionButton } from "@/components/action-button";
+import { ActionButton, ActionCancelled } from "@/components/action-button";
 import { retrieveMobileUpload, startMobileUpload } from "./api";
 import { sse } from "@/lib/db/sse-endpoints";
 import {
@@ -184,20 +184,11 @@ export function SlipUpload({
         lastModified: f.lastModified,
       });
 
-      // 8. pc client stop watch
-      ev.clean();
-
-      // 9. close dialog and set slip input?
-      setMuUploadKey(undefined);
-      console.log(file);
       setValue(file);
       onValueChange?.(file);
-    } catch (e) {
-      console.error(e);
+    } finally {
       setMuUploadKey(undefined);
       ev.clean();
-
-      throw e;
     }
   }
 
@@ -312,7 +303,9 @@ export function SlipUpload({
       />
       <Dialog
         open={!!muUploadKey}
-        onOpenChange={(state) => state || muReject?.("user abort")}
+        onOpenChange={(open) => {
+          if (!open) muReject?.(new ActionCancelled());
+        }}
       >
         <DialogContent>
           <DialogHeader>

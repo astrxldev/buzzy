@@ -119,7 +119,7 @@ export default async function GachaPage({
       >
         <PublicService
           title="รับเปิดกาชา"
-          description="ลงคิวฟรีให้บัซเปิดกาชาเกนชินแทนในไลฟ์สตรีม เลือกตัวละครที่อยากได้แล้วรอเรียกผ่าน Discord"
+          description="ลงคิวเปิดกาชาเกนชินฟรีในไลฟ์สตรีม เลือกตัวละครที่อยากได้แล้วรอเรียกผ่าน Discord"
           logo={banner}
           aside={
             <>
@@ -214,7 +214,6 @@ export default async function GachaPage({
               </div>
             ) : (
               <>
-                <h2 className="text-lg font-semibold">ข้อมูลลงคิว</h2>
                 <WelcomeScreening
                   session={session ? { display: session.display } : undefined}
                   rules={rules}
