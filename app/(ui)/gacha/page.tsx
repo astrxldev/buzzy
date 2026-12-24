@@ -25,10 +25,10 @@ import { gachaEntries, gachaSettings } from "@/lib/db/schema";
 import { LiveButton } from "../artifact/live";
 import { Watcher } from "../rubgram/admin/client";
 import { getDiscordSession, loginGachaDiscord } from "../rubgram/api";
-import { DiscordLoginGate, WelcomeScreening } from "../rubgram/client";
+import { DiscordLoginGate } from "../rubgram/client";
 import { RulesDialog } from "../rubgram/rules";
 import { cancelOwnGachaEntry } from "./actions";
-import { GachaForm } from "./form";
+import { GachaForm, GachaRulesGate } from "./form";
 
 export const metadata = { title: "รับเปิดกาชา" };
 
@@ -119,106 +119,103 @@ export default async function GachaPage({
         event="gacha_discord_login_initiated"
         title="เข้าสู่ระบบเพื่อลงคิวรับเปิดกาชา"
       >
-        <PublicService
-          desktopAsideOnly={!entry}
-          title="รับเปิดกาชา"
-          description="ลงคิวเปิดกาชาเกนชินฟรีในไลฟ์สตรีม เลือกตัวละครที่อยากได้แล้วรอเรียกผ่าน Discord"
-          logo={banner}
-          aside={
-            <>
-              <ServiceInfo title="สถานะบริการ">
-                <p className="text-lg font-semibold text-foreground">
-                  {queueStatus}
-                </p>
-                <p>
-                  ขณะนี้มี {pendingCount} คิว /{" "}
-                  {limit < 0 ? "ไม่จำกัด" : `${limit} คิว`}
-                </p>
-              </ServiceInfo>
-              <ServiceInfo title="ก่อนใช้บริการ">
-                {rules}
-                <RulesDialog rules={rules}>
-                  <Button type="button" variant="outline">
-                    <BookAlert /> อ่านกฎทั้งหมด
-                  </Button>
-                </RulesDialog>
-                {entry && (
-                  <Suspense>
-                    <LiveButton />
-                  </Suspense>
-                )}
-              </ServiceInfo>
-            </>
-          }
-        >
-          <div className="flex w-full min-w-0 flex-col gap-6">
-            {entry ? (
-              <div
-                aria-live="polite"
-                className="flex flex-col items-start gap-4 border-b pb-6"
-              >
-                <div className="flex flex-col items-center gap-1">
-                  <span className="text-3xl font-bold">คิวของคุณคือหมายเลข</span>
-                  <span className="text-5xl font-bold">{queueNumber}</span>
-                  <span className="max-h-20 overflow-y-auto text-muted-foreground">
-                    {entry.bannerLabel}
-                  </span>
-                  {entry.status !== "pending" && (
-                    <span>
-                      {entry.status === "completed" ? "เสร็จแล้ว" : "ยกเลิกแล้ว"}
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {entry.status === "pending" ? (
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button type="button" variant="destructive" size="sm">
-                          <X /> ยกเลิก
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>แน่ใจหรอ</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            ต้องการยกเลิกการลงคิวของคุณหรือไม่
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
-                          <form
-                            action={cancelOwnGachaEntry.bind(
-                              null,
-                              entry.ticket,
-                            )}
-                          >
-                            <Button type="submit" variant="destructive">
-                              ยกเลิกคิว
-                            </Button>
-                          </form>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  ) : (
-                    <Button type="button" variant="outline" size="sm" asChild>
-                      <Link href="/gacha">
-                        <Plus /> {pendingEntry ? "กลับไปที่คิว" : "ลงคิวเพิ่ม"}
-                      </Link>
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ) : (
+        <GachaRulesGate blocked={canSubmit} rules={rules}>
+          <PublicService
+            desktopAsideOnly={!entry}
+            title="รับเปิดกาชา"
+            description="ลงคิวเปิดกาชาเกนชินฟรีในไลฟ์สตรีม เลือกตัวละครที่อยากได้แล้วรอเรียกผ่าน Discord"
+            logo={banner}
+            aside={
               <>
-                <h2 className="text-lg font-semibold">ลงคิวเปิดกาชา</h2>
-                <WelcomeScreening
-                  session={session ? { display: session.display } : undefined}
-                  rules={rules}
-                  loginAction={loginGachaDiscord}
-                  bypass={closed}
+                <ServiceInfo title="สถานะบริการ">
+                  <p className="text-lg font-semibold text-foreground">
+                    {queueStatus}
+                  </p>
+                  <p>
+                    ขณะนี้มี {pendingCount} คิว /{" "}
+                    {limit < 0 ? "ไม่จำกัด" : `${limit} คิว`}
+                  </p>
+                </ServiceInfo>
+                <ServiceInfo title="ก่อนใช้บริการ">
+                  {rules}
+                  <RulesDialog rules={rules}>
+                    <Button type="button" variant="outline">
+                      <BookAlert /> อ่านกฎทั้งหมด
+                    </Button>
+                  </RulesDialog>
+                  {entry && (
+                    <Suspense>
+                      <LiveButton />
+                    </Suspense>
+                  )}
+                </ServiceInfo>
+              </>
+            }
+          >
+            <div className="flex w-full min-w-0 flex-col gap-6">
+              {entry ? (
+                <div
+                  aria-live="polite"
+                  className="flex flex-col items-start gap-4 border-b pb-6"
                 >
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="text-3xl font-bold">คิวของคุณคือหมายเลข</span>
+                    <span className="text-5xl font-bold">{queueNumber}</span>
+                    <span className="max-h-20 overflow-y-auto text-muted-foreground">
+                      {entry.bannerLabel}
+                    </span>
+                    {entry.status !== "pending" && (
+                      <span>
+                        {entry.status === "completed" ? "เสร็จแล้ว" : "ยกเลิกแล้ว"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {entry.status === "pending" ? (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button type="button" variant="destructive" size="sm">
+                            <X /> ยกเลิก
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>แน่ใจหรอ</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              ต้องการยกเลิกการลงคิวของคุณหรือไม่
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
+                            <form
+                              action={cancelOwnGachaEntry.bind(
+                                null,
+                                entry.ticket,
+                              )}
+                            >
+                              <Button type="submit" variant="destructive">
+                                ยกเลิกคิว
+                              </Button>
+                            </form>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    ) : (
+                      <Button type="button" variant="outline" size="sm" asChild>
+                        <Link href="/gacha">
+                          <Plus /> {pendingEntry ? "กลับไปที่คิว" : "ลงคิวเพิ่ม"}
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <h2 className="text-lg font-semibold">ลงคิวเปิดกาชา</h2>
+
                   <GachaForm
                     display={session?.display ?? ""}
+                    loginAction={loginGachaDiscord}
                     characterOptions={characterOptions}
                     canSubmit={canSubmit}
                     count={pendingCount}
@@ -243,21 +240,21 @@ export default async function GachaPage({
                       </>
                     }
                   />
-                </WelcomeScreening>
-              </>
-            )}
-          </div>
-          <span className="m-1 rounded-sm border p-1 text-xs">
-            หากติดปัญหา โปรดแจ้งผ่านทาง
-            <a
-              href="https://discord.gg/HQwDXNhxuK"
-              className="text-green-200 underline"
-            >
-              ช่องดิสคอร์ด
-            </a>
-          </span>
-          <Watcher queue="gacha" />
-        </PublicService>
+                </>
+              )}
+            </div>
+            <span className="m-1 rounded-sm border p-1 text-xs">
+              หากติดปัญหา โปรดแจ้งผ่านทาง
+              <a
+                href="https://discord.gg/HQwDXNhxuK"
+                className="text-green-200 underline"
+              >
+                ช่องดิสคอร์ด
+              </a>
+            </span>
+            <Watcher queue="gacha" />
+          </PublicService>
+        </GachaRulesGate>
       </DiscordLoginGate>
     </QueueAvailability>
   );

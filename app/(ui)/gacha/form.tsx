@@ -1,22 +1,54 @@
 "use client";
 
-import { SendHorizonal } from "lucide-react";
+import { BookAlert, SendHorizonal } from "lucide-react";
 import { type ReactNode, useActionState, useState } from "react";
 import { MobileQueueInfo } from "@/components/mobile-queue-info";
 import { QueueServerSelect } from "@/components/queue-server-select";
+import { ServiceGate } from "@/components/service-gate";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
+import { RulesDialog } from "../rubgram/rules";
 import { submitGacha } from "./actions";
 import { GachaCharacterPicker } from "./character-picker";
 import { MAX_ROLL_COUNT } from "./roll-count";
 
+export function GachaRulesGate({
+  blocked,
+  rules,
+  children,
+}: {
+  blocked: boolean;
+  rules: ReactNode;
+  children: ReactNode;
+}) {
+  const [agreed, setAgreed] = useState(false);
+  return (
+    <ServiceGate
+      blocked={blocked && !agreed}
+      icon={<BookAlert />}
+      title="อ่านกฎก่อนลงคิว"
+      description="กรุณาอ่านกฎและกดยอมรับก่อนกรอกข้อมูลลงคิว"
+      action={
+        <RulesDialog rules={rules} onAccept={() => setAgreed(true)}>
+          <Button type="button">
+            <BookAlert aria-hidden="true" /> อ่านกฎและดำเนินการต่อ
+          </Button>
+        </RulesDialog>
+      }
+    >
+      {children}
+    </ServiceGate>
+  );
+}
+
 export function GachaForm({
   characterOptions,
   display,
+  loginAction,
   canSubmit,
   count,
   limit,
@@ -25,6 +57,7 @@ export function GachaForm({
 }: {
   characterOptions: { value: string; label: string }[];
   display: string;
+  loginAction: () => Promise<void>;
   canSubmit: boolean;
   count: number;
   limit: number;
@@ -38,6 +71,18 @@ export function GachaForm({
   const [error, submit, pending] = useActionState(submitGacha, "");
   return (
     <>
+      {canSubmit && (
+        <span className="text-xs text-muted-foreground">
+          กำลังล็อกอินในฐานะ <b>{display}</b>{" "}
+          <button
+            type="button"
+            className="cursor-pointer underline"
+            onClick={loginAction}
+          >
+            สลับบัญชี?
+          </button>
+        </span>
+      )}
       <div className="min-w-0">
         <form
           id="gacha-form"

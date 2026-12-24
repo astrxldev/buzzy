@@ -14,10 +14,12 @@ import {
 export function RulesDialog({
   children,
   rules,
+  onAccept,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root> & {
   children: React.ReactNode;
   rules?: React.ReactNode;
+  onAccept?: () => void;
 }) {
   return (
     <Dialog {...props}>
@@ -44,7 +46,9 @@ export function RulesDialog({
         )}
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline">ตกลง</Button>
+            <Button type="button" variant="outline" onClick={onAccept}>
+              ตกลง
+            </Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>
