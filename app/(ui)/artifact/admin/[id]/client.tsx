@@ -9,7 +9,7 @@ import {
   ScanSearch,
   SquircleDashed,
 } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/image";
 import { useEffect, useState } from "react";
 import Enka from "#/enka_logo.png";
 import { SimpleTooltip } from "@/components/tooltip";

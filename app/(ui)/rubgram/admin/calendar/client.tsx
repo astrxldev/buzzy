@@ -11,7 +11,7 @@ import {
   ReceiptText,
   Trash2,
 } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/image";
 import Link from "next/link";
 import { useMemo, useTransition } from "react";
 import { toast } from "sonner";

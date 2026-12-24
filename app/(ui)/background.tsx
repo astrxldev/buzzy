@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/image";
 import Background0 from "#/bg.webp";
 import Background1 from "#/bgassets/buzzbg1-r2.webp";
 import Background2 from "#/bgassets/buzzbg2-r1.webp";
@@ -47,6 +47,7 @@ export function BackgroundProvider() {
     >
       <div className="absolute inset-0 scale-110 blur-2xl brightness-[0.5]">
         <Image
+          fade={false}
           src={background}
           alt="Background Swap"
           className={cn(
@@ -64,6 +65,7 @@ export function BackgroundProvider() {
           }}
         />
         <Image
+          fade={false}
           src={current}
           alt="Background Current"
           className={cn(

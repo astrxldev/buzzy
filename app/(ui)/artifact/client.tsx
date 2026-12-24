@@ -11,7 +11,7 @@ import {
   UserSearch,
   Wrench,
 } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/image";
 import { use, useEffect, useState } from "react";
 import { toast } from "sonner";
 import GuideImage1 from "#/guide/1.png";

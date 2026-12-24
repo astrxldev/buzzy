@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { ExternalLink, Lock, PencilLine, PlusIcon } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/image";
 import Link from "next/link";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Button } from "@/components/ui/button";

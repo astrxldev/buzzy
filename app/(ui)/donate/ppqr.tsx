@@ -1,7 +1,7 @@
 "use client";
 import PromptpayImage from "#/assets/promptpay.jpg";
 import { useFormContext } from "@/components/form";
-import Image from "next/image";
+import Image from "@/components/image";
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { generateQrcode } from "./api";

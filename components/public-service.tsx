@@ -1,6 +1,6 @@
 import { ListX, LockKeyhole } from "lucide-react";
 import type { StaticImageData } from "next/image";
-import Image from "next/image";
+import Image from "@/components/image";
 import type { ReactNode } from "react";
 import { ServiceGate } from "@/components/service-gate";
 

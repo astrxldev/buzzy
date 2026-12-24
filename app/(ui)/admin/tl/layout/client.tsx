@@ -1,7 +1,7 @@
 "use client";
 
 import { GripVertical, PencilLine, PlusIcon } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/image";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { useState, useTransition } from "react";

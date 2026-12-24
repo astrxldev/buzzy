@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import Image from "next/image";
+import Image from "@/components/image";
 import posthog from "posthog-js";
 import { useEffect, useRef, useState } from "react";
 import DefaultImage from "#/favicon.webp";

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { BadgeDollarSign, Download, ExternalLink } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/image";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {

@@ -1,5 +1,5 @@
 import { ArrowUpRight, ChevronRight, Trophy, Wrench } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/image";
 import Link from "next/link";
 import Banner from "#/banner.webp";
 import ArtifactBackground from "#/bgassets/buzzbg1-r2.webp";
@@ -123,7 +123,7 @@ export default function Home() {
                   alt=""
                   sizes="(max-width: 960px) 160px, 224px"
                   loading="eager"
-                  className="h-auto w-full max-w-56 object-contain motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-103"
+                  className="h-auto w-full max-w-56 object-contain motion-safe:transition-[opacity,scale] motion-safe:duration-200 motion-safe:group-hover:scale-103"
                 />
               </div>
               <ItemContent className="w-full flex-row items-center gap-2 p-3 @2xl:p-4 @5xl:p-5">

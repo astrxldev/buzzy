@@ -8,20 +8,31 @@ export default function Image({
   src,
   alt,
   className = "",
+  fade = true,
+  onLoad,
   ...props
-}: React.ComponentProps<typeof NextImage>) {
-  const [isLoaded, setIsLoaded] = useState(false);
+}: React.ComponentProps<typeof NextImage> & { fade?: boolean }) {
+  const source =
+    typeof src === "string"
+      ? src
+      : "default" in src
+        ? src.default.src
+        : src.src;
+  const [loadedSource, setLoadedSource] = useState<string>();
 
   return (
     <NextImage
       src={src}
       alt={alt}
       className={cn(
-        "opacity-0 transition-opacity duration-600",
-        isLoaded && "opacity-100",
+        fade && "motion-safe:transition-opacity motion-safe:duration-600",
         className,
+        fade && loadedSource !== source && "motion-safe:opacity-0",
       )}
-      onLoad={() => setIsLoaded(true)}
+      onLoad={(event) => {
+        if (fade) setLoadedSource(source);
+        onLoad?.(event);
+      }}
       {...props}
     />
   );
