@@ -44,7 +44,11 @@ export function Navbar() {
         href="/rubgram"
       />
       <Item icon={<Table size={16} />} name="จัดเทียร์ลิสต์" href="/tl" />
-      <Item icon={<StickyNote size={16} />} name="ไกด์ตัวละคร" href="/guide" />
+      <Item
+        icon={<StickyNote size={16} />}
+        name="ไกด์ตัวละคร"
+        href="https://guide.sudloh.com/"
+      />
       <Item icon={<Bitcoin size={16} />} name="โดเนท" href="/donate" />
       <Item icon={<UserCog size={16} />} name="ซ่อมไอดี" href="/repair" last />
     </div>

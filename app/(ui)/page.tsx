@@ -65,7 +65,7 @@ export default function Home() {
           <HomeLink
             name="ไกด์ตัวละคร"
             desc="ไกด์ตัวละครใน Google Sheets"
-            href="/guide"
+            href="https://guide.sudloh.com/"
             logo={GuideLogo}
           />
           <HomeLink
