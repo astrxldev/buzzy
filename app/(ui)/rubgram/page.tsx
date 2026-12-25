@@ -13,13 +13,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import QRCode from "react-qr-code";
 import banner from "#/logos/rubgram.webp";
-import { ActionButton } from "@/components/action-button";
 import { Conditional } from "@/components/conditional";
 import {
   PublicService,
   QueueAvailability,
   ServiceInfo,
 } from "@/components/public-service";
+import { QueueSubmitButton } from "@/components/queue-submit-button";
 import { SimpleTooltip } from "@/components/tooltip";
 import {
   AlertDialog,
@@ -150,6 +150,7 @@ export default async function EndgamePage({
   return (
     <QueueAvailability closed={closed} full={!!config.full}>
     <DiscordLoginGate authenticated={!!session} bypass={closed}>
+      <WelcomeScreening gate session={session} userSubs={userSubs} bypass={!!q || closed}>
       <EndgameFormWrapper id="mainform" type={q ? "payment" : "registration"}>
         <PublicService
           desktopAsideOnly={!q?.paid}
@@ -220,10 +221,6 @@ export default async function EndgamePage({
                 {q ? (q.paid ? "คิวของคุณ" : "ชำระเงินและยืนยันคิว") : "เลือกบริการ"}
               </h2>
             </div>
-              <WelcomeScreening
-                {...{ session, userSubs }}
-                bypass={!!q || config.locked || config.full}
-              >
                 <fieldset
                   disabled={!!q?.paid || (!q && (config.locked || config.full))}
                   inert={!!q?.paid || (!q && (config.locked || config.full))}
@@ -352,21 +349,13 @@ export default async function EndgamePage({
                         {count} / {config.limit < 0 ? "∞" : config.limit} คิว
                       </Kbd>
                       <SimpleTooltip text="ถัดไป">
-                        <ActionButton
-                          action="provider"
-                          type="submit"
-                          form="mainform"
-                          disabled={
-                            !!q?.paid || closed
-                          }
-                        >
+                        <QueueSubmitButton disabled={!!q?.paid || closed}>
                           <SendHorizonal /> {q ? "ยืนยันการชำระเงิน" : "ดำเนินการต่อ"}
-                        </ActionButton>
+                        </QueueSubmitButton>
                       </SimpleTooltip>
                     </div>
                   </div>
                 </fieldset>
-              </WelcomeScreening>
           </div>
           <span className="m-1 rounded-sm border p-1 text-xs">
             หากติดปัญหา โปรดแจ้งผ่านทาง
@@ -381,6 +370,7 @@ export default async function EndgamePage({
           <Watcher />
         </PublicService>
       </EndgameFormWrapper>
+      </WelcomeScreening>
     </DiscordLoginGate>
     </QueueAvailability>
   );

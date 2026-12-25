@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  BookAlert,
   Check,
   Circle,
   Clock,
@@ -111,12 +112,14 @@ export function WelcomeScreening({
   userSubs,
   children,
   bypass = false,
+  gate = false,
   loginAction = loginDiscord,
   rules,
   history,
 }: {
   children?: React.ReactNode;
   bypass?: boolean;
+  gate?: boolean;
   session:
     | Pick<
         NonNullable<Awaited<ReturnType<typeof getDiscordSession>>>,
@@ -131,47 +134,59 @@ export function WelcomeScreening({
   const [agreed, setAgreed] = useState(false);
   const [updated] = shared.state("updated");
 
-  const ready = bypass || agreed || (updated && session);
+  const ready = bypass || agreed || (!gate && updated && session);
+  const actions = !ready && session && (
+    <div className="grid gap-2">
+      <RulesDialog
+        rules={rules}
+        onAccept={gate ? () => setAgreed(true) : undefined}
+        onOpenChange={gate ? undefined : (open) => !open && setAgreed(true)}
+      >
+        <Button type="button">
+          ดำเนินการต่อ <ArrowRight />
+        </Button>
+      </RulesDialog>
+
+      <span className="text-xs text-gray-600">
+        กำลังล็อกอินในฐานะ <b className="text-gray-300">{session.display}</b>{" "}
+        <button
+          className="cursor-pointer text-gray-400 underline hover:text-gray-300"
+          onClick={loginAction}
+          type="button"
+        >
+          สลับบัญชี?
+        </button>
+      </span>
+      {(history || userSubs) && (
+        <div className="mt-3">
+          {history ?? (
+            <SubmissionListModal subs={userSubs}>
+              <Button variant="outline" size="sm">
+                <List /> รายการคิว
+              </Button>
+            </SubmissionListModal>
+          )}
+        </div>
+      )}
+    </div>
+  );
+  if (gate) {
+    return (
+      <ServiceGate
+        blocked={!!actions}
+        icon={<BookAlert />}
+        title="อ่านกฎก่อนลงคิว"
+        description="กรุณาอ่านกฎและกดยอมรับก่อนกรอกข้อมูลลงคิว"
+        action={actions}
+      >
+        {children}
+      </ServiceGate>
+    );
+  }
   return (
     <>
-      {!ready && session && (
-        <div className="flex flex-col gap-3 border-b pb-6">
-          {session ? (
-            <div className="grid gap-2">
-              <RulesDialog
-                rules={rules}
-                onOpenChange={(set) => !set && setAgreed(true)}
-              >
-                <Button type="button">
-                  ดำเนินการต่อ <ArrowRight />
-                </Button>
-              </RulesDialog>
-
-              <span className="text-xs text-gray-600">
-                กำลังล็อกอินในฐานะ{" "}
-                <b className="text-gray-300">{session.display}</b>{" "}
-                <button
-                  className="cursor-pointer text-gray-400 underline hover:text-gray-300"
-                  onClick={loginAction}
-                  type="button"
-                >
-                  สลับบัญชี?
-                </button>
-              </span>
-              {(history || userSubs) && (
-                <div className="mt-3">
-                  {history ?? (
-                    <SubmissionListModal subs={userSubs}>
-                      <Button variant="outline" size="sm">
-                        <List /> รายการคิว
-                      </Button>
-                    </SubmissionListModal>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : null}
-        </div>
+      {actions && (
+        <div className="flex flex-col gap-3 border-b pb-6">{actions}</div>
       )}
       <fieldset
         disabled={!ready}

@@ -3,13 +3,10 @@
 import { useProgress } from "@bprogress/next";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
+import { useTransition } from "react";
 import { toast } from "sonner";
+import { Submitting } from "@/components/queue-submit-button";
 import { submitEndgame, submitEndgamePayment } from "./api";
-import { useRef } from "react";
-import {
-  ActionSubmitContext,
-  ActionSubmitContextData,
-} from "@/components/action-submit-provider";
 
 export function EndgameFormWrapper({
   type,
@@ -17,48 +14,43 @@ export function EndgameFormWrapper({
 }: React.ComponentProps<"form"> & { type: "registration" | "payment" }) {
   const router = useRouter();
   const { start, stop } = useProgress();
-  const callback = useRef<() => void>(() => {});
-  const context: ActionSubmitContextData = {
-    listenForComplete(complete) {
-      callback.current = complete;
-    },
-  };
+  const [pending, startTransition] = useTransition();
 
   async function submit(data: FormData) {
     start();
-    posthog.capture(
-      type === "registration"
-        ? "rubgram_registration_submitted"
-        : "rubgram_payment_submitted",
-    );
-
-    ({ registration: submitEndgame, payment: submitEndgamePayment })
-      [type](data)
-      .then((q) => {
-        if (typeof q === "string") return toast.error(q);
-        try {
-          // biome-ignore lint/suspicious/noTsIgnore: error appears on build but not visible to biome
-          // @ts-ignore
-          cookieStore.set("rsid", q.id);
-        } catch (e) {
-          console.error("Failed to set cookie", e);
-        }
-        router.refresh();
-      })
-      .catch((e) => toast.error(`${e.message || e}`))
-      .finally(stop);
+    try {
+      posthog.capture(
+        type === "registration"
+          ? "rubgram_registration_submitted"
+          : "rubgram_payment_submitted",
+      );
+      const result = await (type === "registration"
+        ? submitEndgame(data)
+        : submitEndgamePayment(data));
+      if (typeof result === "string") {
+        toast.error(result);
+        return;
+      }
+      if (type === "registration") router.replace("/rubgram");
+      else router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
+    } finally {
+      stop();
+    }
   }
+
   return (
-    <ActionSubmitContext.Provider value={context}>
+    <Submitting value={pending}>
       <form
         {...props}
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit(new FormData(e.target as HTMLFormElement)).finally(() =>
-            setTimeout(callback.current, 1000),
-          );
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (pending) return;
+          const data = new FormData(event.currentTarget);
+          startTransition(() => submit(data));
         }}
       />
-    </ActionSubmitContext.Provider>
+    </Submitting>
   );
 }

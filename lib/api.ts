@@ -4,6 +4,7 @@ import { fetch, randomUUIDv7 } from "bun";
 import { and, asc, eq, inArray, isNotNull, lt, not, sql } from "drizzle-orm";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import z from "zod";
 import { adminCheck } from "./auth";
@@ -134,6 +135,7 @@ export async function submitArtifact(
     await db.delete(cards).where(eq(cards.submission, queue.id));
     revalidatePath("/artifact/admin");
     sse.artifact.pub("update", { type: "submit" });
+    (await cookies()).set("sid", queue.id, { path: "/" });
     return queue;
   }
   const [queue] = await db
@@ -145,6 +147,7 @@ export async function submitArtifact(
     .returning({ queue: submissions.queue, id: submissions.id });
   revalidatePath("/artifact/admin");
   sse.artifact.pub("update", { type: "submit" });
+  (await cookies()).set("sid", queue.id, { path: "/" });
   return queue;
 }
 

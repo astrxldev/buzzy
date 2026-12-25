@@ -17,7 +17,6 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import banner from "#/logos/artifact.webp";
-import { ActionButton } from "@/components/action-button";
 import { CharacterSelect } from "@/components/catalog-select";
 import {
   PublicService,
@@ -25,6 +24,7 @@ import {
   ServiceInfo,
 } from "@/components/public-service";
 import { ServiceGate } from "@/components/service-gate";
+import { QueueSubmitButton } from "@/components/queue-submit-button";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -276,10 +276,7 @@ export default async function ArtifactFormPage({
                       status={<span className={queueStatusColor}>{queueStatus}</span>}
                     />
                     <SimpleTooltip text="ส่งเลยจัฟลูกพี่">
-                      <ActionButton
-                        type="submit"
-                        form="mainform"
-                        action="provider"
+                      <QueueSubmitButton
                         disabled={
                           (!!q ||
                             config.locked ||
@@ -289,7 +286,7 @@ export default async function ArtifactFormPage({
                       >
                         {editing ? <PencilIcon /> : <SendHorizonal />}
                         {editing ? "บันทึก" : "ลงคิว"}
-                      </ActionButton>
+                      </QueueSubmitButton>
                     </SimpleTooltip>
                   </div>
                 </div>

@@ -223,6 +223,11 @@ export async function getUserSubmissions(uid: string) {
   }));
 }
 
+async function selectSubmission(queue: { id: string; queue: number }) {
+  (await cookies()).set("rsid", queue.id, { path: "/" });
+  return queue;
+}
+
 export async function submitEndgame(formData: FormData) {
   const { full, locked, limit, types, free } = await getEndgameConfig();
   const name = formData.get("name") as string;
@@ -253,7 +258,7 @@ export async function submitEndgame(formData: FormData) {
       ),
     )
     .limit(1);
-  if (existing) return existing;
+  if (existing) return selectSubmission(existing);
   const [queue] = await db
     .insert(endgameSubmissions)
     .values({
@@ -275,7 +280,7 @@ export async function submitEndgame(formData: FormData) {
     event: "rubgram_registration_completed",
     properties: { queue_position: queue.queue, server, services: service },
   });
-  return queue;
+  return selectSubmission(queue);
 }
 
 export async function submitEndgamePayment(formData: FormData) {
