@@ -2,10 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
-import { useRef, useState } from "react";
+import { useRef, useTransition } from "react";
 import { toast } from "sonner";
-import type { ActionSubmitContextData } from "@/components/action-submit-provider";
-import { ActionSubmitContext } from "@/components/action-submit-provider";
+import { Submitting } from "@/components/queue-submit-button";
 import { checkEnkaStatus, submitArtifact } from "@/lib/api";
 import { shared } from "@/lib/comms";
 
@@ -21,59 +20,51 @@ export function ArtifactFormWrapper({
   const [, setDialog] = shared.state("warning");
   const [, setWarningUid] = shared.state("warning.uid");
   const [warningSrc, setWarningSrc] = shared.state("warning.src");
-  const [dataHold, setDataHold] = useState<FormData>();
-  const callback = useRef<() => void>(() => {});
-  const context: ActionSubmitContextData = {
-    listenForComplete(complete) {
-      callback.current = complete;
-    },
-  };
+  const held = useRef<FormData | null>(null);
+  const [pending, startTransition] = useTransition();
 
-  // Disable warning for 60 seconds
-  shared.signal(
-    "warningSolved",
-    () => dataHold && warningSrc === "submit" && submit(dataHold, false),
-  );
+  shared.signal("warningSolved", () => {
+    if (held.current && warningSrc === "submit") submit(held.current, false);
+  });
 
-  async function submit(data: FormData, doCheck = true) {
-    if (enka && doCheck) {
-      const check = await checkEnkaStatus(
-        (data.get("uid") ?? "").toString(),
-        (data.get("character") ?? "").toString(),
-      );
-      console.log(data.get("uid"), data.get("character"), check);
-      setWarningUid(data.get("uid")?.toString());
-      setWarningSrc("submit");
-      setDataHold(data);
-      if (check) return setDialog(check);
-    }
-    posthog.capture("artifact_submitted", {
-      character: data.get("character")?.toString(),
-      is_edit: !!edit,
+  function submit(data: FormData, doCheck: boolean) {
+    held.current = null;
+    startTransition(async () => {
+      try {
+        const character = data.get("character")?.toString();
+        if (enka && doCheck) {
+          const uid = data.get("uid")?.toString() ?? "";
+          const warning = await checkEnkaStatus(uid, character ?? "");
+          if (warning) {
+            held.current = data;
+            setWarningUid(uid);
+            setWarningSrc("submit");
+            setDialog(warning);
+            return;
+          }
+        }
+        posthog.capture("artifact_submitted", { character, is_edit: !!edit });
+        const result = await submitArtifact(data, edit);
+        if (typeof result === "string") {
+          toast.error(result);
+          return;
+        }
+        if (edit) router.replace("/artifact");
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : String(error));
+      }
     });
-    submitArtifact(data, edit)
-      .then((q) => {
-        if (typeof q === "string") return toast.error(q);
-        try {
-          // biome-ignore lint/suspicious/noTsIgnore: error appears on build but not visible to biome
-          // @ts-ignore
-          cookieStore.set("sid", q.id);
-        } catch {}
-        router.refresh();
-      })
-      .catch((e) => toast.error(`${e.message || e}`));
   }
+
   return (
-    <ActionSubmitContext.Provider value={context}>
+    <Submitting value={pending}>
       <form
         {...props}
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit(new FormData(e.target as HTMLFormElement)).finally(() =>
-            setTimeout(callback.current, 1000),
-          );
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!pending) submit(new FormData(event.currentTarget), true);
         }}
       />
-    </ActionSubmitContext.Provider>
+    </Submitting>
   );
 }
