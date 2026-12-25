@@ -267,7 +267,6 @@ export function FormProvider({
       clear,
       submit,
       closeDialog,
-      setErrors,
     ],
   );
 

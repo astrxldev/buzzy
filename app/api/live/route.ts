@@ -1,18 +1,18 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { sse } from "@/lib/db/sse-endpoints";
 import { youtubeCache } from "@/lib/adaptive-cache";
+import { sse } from "@/lib/db/sse-endpoints";
 
 export type YoutubeLiveInfo =
   | {
-    url: string;
-    thumbnails: {
       url: string;
-      width: number;
-      height: number;
-    };
-    title: string;
-  }
+      thumbnails: {
+        url: string;
+        width: number;
+        height: number;
+      };
+      title: string;
+    }
   | "none";
 
 type APISearchResource = {

@@ -1,15 +1,15 @@
 "use client";
+import { useEffect, useState } from "react";
+import QRCode from "react-qr-code";
 import PromptpayImage from "#/assets/promptpay.jpg";
 import { useFormContext } from "@/components/form";
 import Image from "@/components/image";
-import { useEffect, useState } from "react";
-import QRCode from "react-qr-code";
-import { generateQrcode } from "./api";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { generateQrcode } from "./api";
 
 export function DynamicPPQR() {
   const form = useFormContext();
@@ -29,12 +29,12 @@ export function DynamicPPQR() {
     let timeout: ReturnType<typeof setTimeout>;
     setChanged(false);
     generateQrcode(amount).then(
-      (v) => !cancelled && (
-        setQrcode(v),
+      (v) =>
+        !cancelled &&
+        (setQrcode(v),
         setCurrent(amount),
         setChanged(true),
-        (timeout = setTimeout(() => setChanged(false), 2000))
-      ),
+        (timeout = setTimeout(() => setChanged(false), 2000))),
     );
     return () => {
       cancelled = true;

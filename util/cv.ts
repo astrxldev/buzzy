@@ -1,5 +1,5 @@
-import { file, Glob, write } from "bun";
 import { rm } from "node:fs/promises";
+import { file, Glob, write } from "bun";
 
 const g = new Glob("public/bgassets/*.png");
 

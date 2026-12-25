@@ -15,7 +15,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import Image from "@/components/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -30,6 +29,7 @@ import SiteIcon from "#/favicon.webp";
 import ArtifactLogo from "#/logos/artifact.webp";
 import RubgramLogo from "#/logos/rubgram.webp";
 import TierlistLogo from "#/logos/tierlist.webp";
+import Image from "@/components/image";
 import {
   Sidebar,
   SidebarContent,

@@ -1,4 +1,3 @@
-import { ManualQueueModal } from "../../manual-modal";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import z from "zod";
@@ -17,6 +16,7 @@ import {
   endgameTypes,
 } from "@/lib/db/schema";
 import type { SlipokResponse } from "../../../api";
+import { ManualQueueModal } from "../../manual-modal";
 import { CurrencyInput, ServiceSelect, SlipUpload, UserSelect } from "./client";
 
 const Schema = z.object({

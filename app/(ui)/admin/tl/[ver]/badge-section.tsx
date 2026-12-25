@@ -1,11 +1,11 @@
 "use client";
 
 import { GripVertical, PencilLine, PlusIcon } from "lucide-react";
-import Image from "@/components/image";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import Image from "@/components/image";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Button } from "@/components/ui/button";
 import type { tierlistBadges } from "@/lib/db/schema";

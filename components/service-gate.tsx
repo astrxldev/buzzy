@@ -28,16 +28,15 @@ export function ServiceGate({
       <div
         inert={blocked}
         aria-hidden={blocked ? true : undefined}
-        className={blocked ? "pointer-events-none select-none blur-sm" : undefined}
+        className={
+          blocked ? "pointer-events-none select-none blur-sm" : undefined
+        }
       >
         {children}
       </div>
       {blocked && (
         <div className="absolute inset-0 flex items-center justify-center px-4">
-          <Empty
-            aria-label={title}
-            className="max-w-sm bg-background/95"
-          >
+          <Empty aria-label={title} className="max-w-sm bg-background/95">
             <EmptyHeader>
               {icon && (
                 <EmptyMedia variant="icon" aria-hidden="true">

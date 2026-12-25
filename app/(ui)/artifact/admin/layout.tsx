@@ -1,6 +1,7 @@
 import { isNotNull, sql } from "drizzle-orm";
 import { Dice3, Trash2 } from "lucide-react";
 import { redirect } from "next/navigation";
+import { QueueAdminShell } from "@/components/queue-admin-shell";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,7 +13,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { QueueAdminShell } from "@/components/queue-admin-shell";
 import { Button } from "@/components/ui/button";
 import {
   SidebarContent,

@@ -2,11 +2,11 @@
 
 import { Send } from "lucide-react";
 import { useState } from "react";
+import { ActionButton } from "@/components/action-button";
 import { FakeToast, type ToastType } from "@/components/fake-toast";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { broadcastMessage } from "./api";
-import { ActionButton } from "@/components/action-button";
 
 const toastTypes: ToastType[] = ["warning", "error", "success", "info"];
 
@@ -32,7 +32,10 @@ export function Broadcaster() {
       )}
     >
       <FakeToast type={type} onIconClick={cycleType}>
+        {/* biome-ignore lint/a11y/useSemanticElements: contentEditable toast preview, an input would look and behave differently */}
         <span
+          role="textbox"
+          tabIndex={0}
           onClick={() => setExpanded(true)}
           onBlur={(ev) => setValue(ev.target.textContent)}
           contentEditable

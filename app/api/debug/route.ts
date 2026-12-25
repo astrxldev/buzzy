@@ -1,10 +1,10 @@
+import { env } from "bun";
+import { sql } from "drizzle-orm";
+import type { NextRequest } from "next/server";
 import { youtubeCache } from "@/lib/adaptive-cache";
 import { adminCheck } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { redis } from "@/lib/db/redis";
-import { env } from "bun";
-import { sql } from "drizzle-orm";
-import type { NextRequest } from "next/server";
 
 async function probe(name: string, fn: () => Promise<unknown>) {
   const started = performance.now();

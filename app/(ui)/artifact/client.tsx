@@ -11,7 +11,6 @@ import {
   UserSearch,
   Wrench,
 } from "lucide-react";
-import Image from "@/components/image";
 import { use, useEffect, useState } from "react";
 import { toast } from "sonner";
 import GuideImage1 from "#/guide/1.png";
@@ -22,6 +21,7 @@ import {
   CharacterSelect,
 } from "@/components/catalog-select";
 import { HorizontalDiv } from "@/components/horizontal";
+import Image from "@/components/image";
 import { ServiceGate } from "@/components/service-gate";
 import { SimpleTooltip } from "@/components/tooltip";
 import {
@@ -174,8 +174,8 @@ export function CharacterChooser({
             </Placeholder>
           ) : !chars.length ? (
             <div className="mb-2 flex gap-2">
-              {Array.from({ length: 12 }, (_, index) => (
-                <Placeholder key={index} />
+              {Array.from({ length: 12 }, (_, i) => i).map((slot) => (
+                <Placeholder key={slot} />
               ))}
             </div>
           ) : (

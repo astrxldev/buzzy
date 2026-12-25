@@ -1,8 +1,8 @@
-import { ErrorBoundary } from "next/dist/client/components/error-boundary";
-import { ErrorModal } from "@/components/error";
 import { eq } from "drizzle-orm";
+import { ErrorBoundary } from "next/dist/client/components/error-boundary";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { ErrorModal } from "@/components/error";
 import { QueueAdminShell } from "@/components/queue-admin-shell";
 import {
   SidebarContent,
@@ -26,8 +26,8 @@ import {
   cancelGachaQueue,
   randomGachaEntry,
   setGachaLimit,
-  toggleGachaLock,
   toggleGachaCheck,
+  toggleGachaLock,
 } from "../actions";
 
 export default async function GachaAdminLayout({

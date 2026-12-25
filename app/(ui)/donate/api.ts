@@ -1,7 +1,7 @@
 "use server";
 
-import { generatePromptPayPayload } from "@/lib/promptpay";
 import { env } from "bun";
+import { generatePromptPayPayload } from "@/lib/promptpay";
 
 const { PROMPTPAY_IDENTIFIER, PROMPTPAY_TYPE } = env;
 if (!PROMPTPAY_IDENTIFIER || !PROMPTPAY_TYPE)

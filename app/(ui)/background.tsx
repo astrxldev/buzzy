@@ -1,6 +1,8 @@
 "use client";
 
-import Image from "@/components/image";
+import type { StaticImport } from "next/dist/shared/lib/get-img-props";
+import { usePathname } from "next/navigation";
+import { useMemo, useState } from "react";
 import Background0 from "#/bg.webp";
 import Background1 from "#/bgassets/buzzbg1-r2.webp";
 import Background2 from "#/bgassets/buzzbg2-r1.webp";
@@ -9,11 +11,9 @@ import Background4 from "#/bgassets/buzzbg4-r1.webp";
 import Background5 from "#/bgassets/buzzbg5-r1.webp";
 import Background6 from "#/bgassets/buzzbg6-r1.webp";
 import Background7 from "#/bgassets/buzzbg7-r1.webp";
-import type { StaticImport } from "next/dist/shared/lib/get-img-props";
-import { usePathname } from "next/navigation";
-import { useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
+import Image from "@/components/image";
 import { StarsRenderer } from "@/components/stars";
+import { cn } from "@/lib/utils";
 
 type PrefixBackground = [`/${string}`, string | StaticImport, `/${string}`];
 const backgrounds = [

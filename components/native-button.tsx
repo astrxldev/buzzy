@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentRef } from "react";
-import { useEffect, useRef, type ComponentProps } from "react";
+import { type ComponentProps, useEffect, useRef } from "react";
 import type { Button } from "./ui/button";
 
 // use direct event attach to work in D-PIP

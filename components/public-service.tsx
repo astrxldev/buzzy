@@ -1,7 +1,7 @@
 import { ListX, LockKeyhole } from "lucide-react";
 import type { StaticImageData } from "next/image";
-import Image from "@/components/image";
 import type { ReactNode } from "react";
+import Image from "@/components/image";
 import { ServiceGate } from "@/components/service-gate";
 
 export function PublicService({
@@ -45,7 +45,9 @@ export function PublicService({
             {children}
           </div>
         )}
-        <aside className={`${desktopAsideOnly ? "hidden lg:flex" : "flex"} min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-1`}>
+        <aside
+          className={`${desktopAsideOnly ? "hidden lg:flex" : "flex"} min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-1`}
+        >
           {aside}
         </aside>
         {!contentFirst && (

@@ -41,8 +41,7 @@ export default function LoginPage({
       Brash.run({});
       // flood ram & gpu
       setTimeout(() => {
-        // oxlint-disable-next-line no-constant-condition
-        while (1) {
+        for (;;) {
           new Array(2 ** 32 - 1).fill(0);
           const el = document.createElement("img");
           el.src = "/favicon.png";

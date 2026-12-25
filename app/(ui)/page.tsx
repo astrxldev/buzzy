@@ -1,5 +1,4 @@
 import { ArrowUpRight, ChevronRight, Trophy, Wrench } from "lucide-react";
-import Image from "@/components/image";
 import Link from "next/link";
 import Banner from "#/banner.webp";
 import ArtifactBackground from "#/bgassets/buzzbg1-r2.webp";
@@ -11,6 +10,7 @@ import DonateLogo from "#/logos/donate.webp";
 import GuideLogo from "#/logos/guide.webp";
 import RubgramLogo from "#/logos/rubgram.webp";
 import TierlistLogo from "#/logos/tierlist.webp";
+import Image from "@/components/image";
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -48,7 +48,12 @@ const groups = [
   {
     title: "ไกด์และบริการอื่น ๆ",
     links: [
-      { href: "https://guide.sudloh.com/", name: "ไกด์ตัวละคร", image: GuideLogo, external: true },
+      {
+        href: "https://guide.sudloh.com/",
+        name: "ไกด์ตัวละคร",
+        image: GuideLogo,
+        external: true,
+      },
       {
         href: "https://guide.sudloh.com/commission",
         name: "คอมมิชชั่นคำนวณดาเมจ",
@@ -195,8 +200,8 @@ export default function Home() {
       >
         <Separator />
         <p>
-          This site is not affiliated with HoYoverse. Game content and
-          materials belong to HoYoverse.
+          This site is not affiliated with HoYoverse. Game content and materials
+          belong to HoYoverse.
         </p>
         <div className="flex gap-2">
           <Button asChild variant="ghost" className="min-h-11">

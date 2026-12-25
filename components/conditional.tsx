@@ -1,7 +1,7 @@
 "use client";
 
 import type { MaybePromise } from "bun";
-import { use, type ReactNode } from "react";
+import { type ReactNode, use } from "react";
 
 export function Conditional({
   children,

@@ -11,10 +11,10 @@ import {
   ReceiptText,
   Trash2,
 } from "lucide-react";
-import Image from "@/components/image";
 import Link from "next/link";
 import { useMemo, useTransition } from "react";
 import { toast } from "sonner";
+import Image from "@/components/image";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -163,10 +163,11 @@ export function CalendarClient({
         ))}
 
         {/* some hack for month start */}
-        {Array.from({
-          length: firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1,
-        }).map((_, i) => (
-          <div key={`pad-${i}`} />
+        {Array.from(
+          { length: firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1 },
+          (_, i) => i,
+        ).map((slot) => (
+          <div key={`pad-${slot}`} />
         ))}
         {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
           const dayRows = rowsByDay[day] || [];

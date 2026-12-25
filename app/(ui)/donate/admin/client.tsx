@@ -1,6 +1,8 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { formatDistanceToNow } from "date-fns";
+import { th } from "date-fns/locale";
 import {
   BitcoinIcon,
   BugPlay,
@@ -10,8 +12,8 @@ import {
   Goal,
   ImageIcon,
   MessageCircleWarning,
-  WalletIcon,
   QrCodeIcon as PromptpayIcon,
+  WalletIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,25 +25,23 @@ import {
   useRef,
   useState,
 } from "react";
+import TruemoneyIcon from "#/assets/tmn.webp";
+import Image from "@/components/image";
 import { DataTable } from "@/components/tantable";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import { toggleCheck } from "@/lib/api";
 import type { donations } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
 import { ActionButton } from "../../../../components/action-button";
-import { getImage, reloadWidget, resendPopup, testPopup } from "./api";
-import { formatDistanceToNow } from "date-fns";
 import { lePalette } from "../../rubgram/admin/[id]/client";
-import { th } from "date-fns/locale";
-import TruemoneyIcon from "#/assets/tmn.webp";
-import Image from "@/components/image";
-import { Checkbox } from "@/components/ui/checkbox";
-import { toggleCheck } from "@/lib/api";
+import { getImage, reloadWidget, resendPopup, testPopup } from "./api";
 import { ManualDonationButton } from "./manual";
 
 // directly adapted for date instead of UUID
@@ -132,6 +132,7 @@ const columns: ColumnDef<
           onOpenChange={(o) => o || setOpen(false)}
         >
           <HoverCardTrigger>
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: right-click opens the full message, adding a role would change how it is announced */}
             <div
               className="truncate"
               onContextMenu={(ev) => {
@@ -381,7 +382,7 @@ export function DonateWatcher() {
   const [newDonates, setNewDonates] = useState(0);
 
   useEffect(() => {
-    if (newDonates <= 0) return ((document.title = "โดเนททั้งหมด"), undefined);
+    if (newDonates <= 0) return (document.title = "โดเนททั้งหมด"), undefined;
     var blink = true;
     const interval = setInterval(() => {
       blink = !blink;

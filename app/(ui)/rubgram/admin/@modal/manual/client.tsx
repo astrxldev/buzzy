@@ -9,11 +9,19 @@ import {
   X,
 } from "lucide-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
+import QRCode from "react-qr-code";
 import { b2sClient } from "@/app/(ui)/admin/cdn/table";
+import { ActionButton, ActionCancelled } from "@/components/action-button";
 import { VirtualizedComboBox } from "@/components/combobox";
 import { useFormContext } from "@/components/form";
 import { SimpleTooltip } from "@/components/tooltip";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { Input } from "@/components/ui/input";
 import {
   InputGroup,
@@ -31,18 +39,10 @@ import {
   MultiSelectValue,
 } from "@/components/ui/multi-select";
 import { Spinner } from "@/components/ui/spinner";
-import { cn } from "@/lib/utils";
-import { ActionButton, ActionCancelled } from "@/components/action-button";
-import { retrieveMobileUpload, startMobileUpload } from "./api";
-import { sse } from "@/lib/db/sse-endpoints";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import QRCode from "react-qr-code";
 import { Status, StatusIndicator } from "@/components/ui/status";
+import { sse } from "@/lib/db/sse-endpoints";
+import { cn } from "@/lib/utils";
+import { retrieveMobileUpload, startMobileUpload } from "./api";
 
 export function CurrencyInput(props: ComponentProps<typeof Input>) {
   return (
@@ -194,7 +194,11 @@ export function SlipUpload({
 
   return (
     <div
-      className={cn("flex min-w-0 flex-col", variant === "dropzone" && "gap-4", className)}
+      className={cn(
+        "flex min-w-0 flex-col",
+        variant === "dropzone" && "gap-4",
+        className,
+      )}
     >
       {variant === "dropzone" && !isSelected ? (
         <Button

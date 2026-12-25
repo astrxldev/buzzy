@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { CircleX, QrCodeIcon, SendIcon } from "lucide-react";
+import { revalidatePath } from "next/cache";
 import z from "zod";
 import { th } from "zod/v4/locales";
 import TruemoneyIcon from "#/assets/tmn.webp";
@@ -15,13 +16,14 @@ import {
 } from "@/components/form";
 import { type FormSubmitResult, formParse } from "@/components/form-submit";
 import Image from "@/components/image";
+import { AnimatedTestimonials } from "@/components/ui/animated-testimonials";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { AnimatedTestimonials } from "@/components/ui/animated-testimonials";
 import { getArtifactConfig } from "@/lib/api";
+import { adminCheck } from "@/lib/auth";
 import { uidRegex } from "@/lib/const";
 import { db } from "@/lib/db";
 import { redis } from "@/lib/db/redis";
@@ -34,8 +36,6 @@ import {
 } from "@/lib/donation-sound";
 import { checkSlip } from "@/lib/payment";
 import { getPostHogClient } from "@/lib/posthog-server";
-import { adminCheck } from "@/lib/auth";
-import { revalidatePath } from "next/cache";
 import { SlipUpload } from "../rubgram/admin/@modal/manual/client";
 import { DownloadButton } from "../rubgram/client";
 import { DynamicPPQR } from "./ppqr";
@@ -328,12 +328,14 @@ export default async function DonationForm({
           <FormInput name="name" label="ชื่อ" subLabel="ไม่จำเป็น">
             <Input placeholder="Anonymous" />
           </FormInput>
-          <FormInput
-            name="amount"
-            label="จำนวนโดเนท"
-            subLabel="ขั้นต่ำ 10 บาท"
-          >
-            <DonationAmountInput type="number" min={10} step="any" inputMode="decimal" placeholder="ขั้นต่ำ 10 บาท" />
+          <FormInput name="amount" label="จำนวนโดเนท" subLabel="ขั้นต่ำ 10 บาท">
+            <DonationAmountInput
+              type="number"
+              min={10}
+              step="any"
+              inputMode="decimal"
+              placeholder="ขั้นต่ำ 10 บาท"
+            />
           </FormInput>
         </div>
       </section>
@@ -402,34 +404,34 @@ export default async function DonationForm({
               <div className="grid min-w-0 items-stretch gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(14rem,0.8fr)]">
                 <div className="flex h-full min-w-0 flex-col gap-6">
                   <div className="grid min-w-0 items-center gap-6">
-                  <div
-                    className={
-                      manual
-                        ? "flex w-full gap-2 pb-2"
-                        : "flex w-fit min-w-0 max-w-full items-center justify-center justify-self-center gap-4 rounded-xl border bg-card/50 p-6 sm:gap-6 sm:p-8"
-                    }
-                  >
-                    <DynamicPPQR />
                     <div
                       className={
                         manual
-                          ? "relative flex shrink-0 flex-col"
-                          : "relative flex min-w-0 flex-col gap-1"
+                          ? "flex w-full gap-2 pb-2"
+                          : "flex w-fit min-w-0 max-w-full items-center justify-center justify-self-center gap-4 rounded-xl border bg-card/50 p-6 sm:gap-6 sm:p-8"
                       }
                     >
-                      <span className="text-sm font-bold">บัญชีรับโดเนท</span>
-                      <span className="text-sm text-muted-foreground">
-                        ผู้รับ: นาย พัชรพล พลพันธุ์
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        บัญชี: xxx-x-x8666-x
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        เลขที่อ้างอิง: 004999056945438
-                      </span>
-                      <DownloadButton />
+                      <DynamicPPQR />
+                      <div
+                        className={
+                          manual
+                            ? "relative flex shrink-0 flex-col"
+                            : "relative flex min-w-0 flex-col gap-1"
+                        }
+                      >
+                        <span className="text-sm font-bold">บัญชีรับโดเนท</span>
+                        <span className="text-sm text-muted-foreground">
+                          ผู้รับ: นาย พัชรพล พลพันธุ์
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          บัญชี: xxx-x-x8666-x
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          เลขที่อ้างอิง: 004999056945438
+                        </span>
+                        <DownloadButton />
+                      </div>
                     </div>
-                  </div>
                   </div>
                   <div className="min-w-0 rounded-xl border bg-card/50 p-4">
                     <h3 className="mb-3 text-sm font-semibold">

@@ -3,13 +3,13 @@
 import { useProgress } from "@bprogress/next";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
-import { toast } from "sonner";
-import { submitEndgame, submitEndgamePayment } from "./api";
 import { useRef } from "react";
+import { toast } from "sonner";
 import {
   ActionSubmitContext,
-  ActionSubmitContextData,
+  type ActionSubmitContextData,
 } from "@/components/action-submit-provider";
+import { submitEndgame, submitEndgamePayment } from "./api";
 
 export function EndgameFormWrapper({
   type,

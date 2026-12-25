@@ -40,6 +40,7 @@ export const CircularProgress = ({
   return (
     <div className="relative">
       <svg
+        aria-hidden="true"
         className="relative"
         height={size}
         style={{ transform: "rotate(-90deg)" }}

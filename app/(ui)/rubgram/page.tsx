@@ -16,6 +16,10 @@ import banner from "#/logos/rubgram.webp";
 import { ActionButton } from "@/components/action-button";
 import { Conditional } from "@/components/conditional";
 import {
+  MobileQueueActions,
+  MobileQueueInfo,
+} from "@/components/mobile-queue-info";
+import {
   PublicService,
   QueueAvailability,
   ServiceInfo,
@@ -46,7 +50,6 @@ import {
 } from "@/components/ui/select";
 import { db } from "@/lib/db";
 import { endgameSubmissions } from "@/lib/db/schema";
-import { MobileQueueActions, MobileQueueInfo } from "@/components/mobile-queue-info";
 import { LiveButton } from "../artifact/live";
 import { generateQrcode } from "../donate/api";
 import { SlipUpload } from "./admin/@modal/manual/client";
@@ -149,77 +152,80 @@ export default async function EndgamePage({
 
   return (
     <QueueAvailability closed={closed} full={!!config.full}>
-    <DiscordLoginGate authenticated={!!session} bypass={closed}>
-      <EndgameFormWrapper id="mainform" type={q ? "payment" : "registration"}>
-        <PublicService
-          desktopAsideOnly={!q?.paid}
-          title="รับกรรมแทนทางบ้าน"
-          description="รับเล่นคอนเทนต์เอนเกมเกนชินแทนคนดู เลือกบริการ ตรวจสอบยอด แล้วชำระเงินเพื่อยืนยันคิว"
-          logo={banner}
-          aside={
-            <>
-              <ServiceInfo title="สถานะบริการ">
-                <p className="text-lg font-semibold text-foreground">
-                  {queueStatus}
-                </p>
-                <p>
-                  ขณะนี้มี {count} คิว / {config.limit < 0 ? "ไม่จำกัด" : `${config.limit} คิว`}
-                </p>
-                {!q && <PriceEstimation />}
-              </ServiceInfo>
-              <ServiceInfo title="ก่อนใช้บริการ">
-                <p>ตรวจสอบราคาและกฎก่อนยืนยัน เมื่อถึงคิวจะเรียกผ่าน Discord</p>
-                <RulesDialog>
-                  <Button variant="outline" type="button">
-                    <BookAlert /> อ่านกฎทั้งหมด
+      <DiscordLoginGate authenticated={!!session} bypass={closed}>
+        <EndgameFormWrapper id="mainform" type={q ? "payment" : "registration"}>
+          <PublicService
+            desktopAsideOnly={!q?.paid}
+            title="รับกรรมแทนทางบ้าน"
+            description="รับเล่นคอนเทนต์เอนเกมเกนชินแทนคนดู เลือกบริการ ตรวจสอบยอด แล้วชำระเงินเพื่อยืนยันคิว"
+            logo={banner}
+            aside={
+              <>
+                <ServiceInfo title="สถานะบริการ">
+                  <p className="text-lg font-semibold text-foreground">
+                    {queueStatus}
+                  </p>
+                  <p>
+                    ขณะนี้มี {count} คิว /{" "}
+                    {config.limit < 0 ? "ไม่จำกัด" : `${config.limit} คิว`}
+                  </p>
+                  {!q && <PriceEstimation />}
+                </ServiceInfo>
+                <ServiceInfo title="ก่อนใช้บริการ">
+                  <p>ตรวจสอบราคาและกฎก่อนยืนยัน เมื่อถึงคิวจะเรียกผ่าน Discord</p>
+                  <RulesDialog>
+                    <Button variant="outline" type="button">
+                      <BookAlert /> อ่านกฎทั้งหมด
+                    </Button>
+                  </RulesDialog>
+                  <Button variant="outline" asChild>
+                    <Link href="/donate">
+                      <CircleDollarSign /> โดเนทลัดคิว
+                    </Link>
                   </Button>
-                </RulesDialog>
-                <Button variant="outline" asChild>
-                  <Link href="/donate">
-                    <CircleDollarSign /> โดเนทลัดคิว
-                  </Link>
-                </Button>
-              </ServiceInfo>
-            </>
-          }
-        >
-          <div className="flex min-w-0 flex-col gap-6 w-full">
-            {q ? (
-              !q.paid ? (
-                ""
-              ) : (
-                <div
-                  aria-live="polite"
-                  className="flex flex-col items-start gap-4 border-b pb-6"
-                >
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-3xl font-bold">คิวของคุณคือหมายเลข</span>
-                    <span className="text-5xl font-bold">{q.queue}</span>
-                    <Conditional c={canExpire}>
-                      <span className="flex items-center gap-1 text-muted-foreground">
-                        <SimpleTooltip text="มีบางคิวก่อนหน้าของคุณยังไม่ได้ชำระเงิน">
-                          <AlertCircle size={16} />
-                        </SimpleTooltip>
-                        เลขคิวของคุณอาจมีการเปลื่ยนแปลง
+                </ServiceInfo>
+              </>
+            }
+          >
+            <div className="flex min-w-0 flex-col gap-6 w-full">
+              {q ? (
+                !q.paid ? (
+                  ""
+                ) : (
+                  <div
+                    aria-live="polite"
+                    className="flex flex-col items-start gap-4 border-b pb-6"
+                  >
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="text-3xl font-bold">
+                        คิวของคุณคือหมายเลข
                       </span>
-                    </Conditional>
+                      <span className="text-5xl font-bold">{q.queue}</span>
+                      <Conditional c={canExpire}>
+                        <span className="flex items-center gap-1 text-muted-foreground">
+                          <SimpleTooltip text="มีบางคิวก่อนหน้าของคุณยังไม่ได้ชำระเงิน">
+                            <AlertCircle size={16} />
+                          </SimpleTooltip>
+                          เลขคิวของคุณอาจมีการเปลื่ยนแปลง
+                        </span>
+                      </Conditional>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <SubmissionListModal subs={userSubs}>
+                        <Button variant="outline" size="sm">
+                          <List /> รายการคิว
+                        </Button>
+                      </SubmissionListModal>
+                      <SubmitAnotherButton />
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <SubmissionListModal subs={userSubs}>
-                      <Button variant="outline" size="sm">
-                        <List /> รายการคิว
-                      </Button>
-                    </SubmissionListModal>
-                    <SubmitAnotherButton />
-                  </div>
-                </div>
-              )
-            ) : null}
-            <div className="flex flex-col gap-2">
-              <h2 className="text-lg font-semibold">
-                {q ? (q.paid ? "คิวของคุณ" : "ชำระเงินและยืนยันคิว") : "เลือกบริการ"}
-              </h2>
-            </div>
+                )
+              ) : null}
+              <div className="flex flex-col gap-2">
+                <h2 className="text-lg font-semibold">
+                  {q ? (q.paid ? "คิวของคุณ" : "ชำระเงินและยืนยันคิว") : "เลือกบริการ"}
+                </h2>
+              </div>
               <WelcomeScreening
                 {...{ session, userSubs }}
                 bypass={!!q || config.locked || config.full}
@@ -242,7 +248,10 @@ export default async function EndgamePage({
                                 ยอดชำระ {q.price} บาท{" "}
                                 {q.expires && (
                                   <Kbd suppressHydrationWarning>
-                                    <Countdown time={q.expires} refreshWhenOver />
+                                    <Countdown
+                                      time={q.expires}
+                                      refreshWhenOver
+                                    />
                                   </Kbd>
                                 )}
                               </span>
@@ -279,7 +288,7 @@ export default async function EndgamePage({
                               required
                             />
                           </div>
-  
+
                           <div className="grid gap-2">
                             <Label htmlFor="server">เซิร์ฟเวอร์*</Label>
                             <Select name="server">
@@ -297,7 +306,7 @@ export default async function EndgamePage({
                               </SelectContent>
                             </Select>
                           </div>
-  
+
                           <ServiceSelector {...{ count, ...config }} />
                         </div>
                         <input
@@ -309,7 +318,11 @@ export default async function EndgamePage({
                       </>
                     )}
                   </div>
-                  {!q && <div className="text-right lg:hidden"><PriceEstimation /></div>}
+                  {!q && (
+                    <div className="text-right lg:hidden">
+                      <PriceEstimation />
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-3 border-t pt-6 justify-between">
                     <div className="flex flex-wrap items-center gap-2">
                       {q && (
@@ -348,7 +361,11 @@ export default async function EndgamePage({
                           status={queueStatus}
                         />
                       )}
-                      <Kbd className={q?.paid ? undefined : "hidden lg:inline-flex"}>
+                      <Kbd
+                        className={
+                          q?.paid ? undefined : "hidden lg:inline-flex"
+                        }
+                      >
                         {count} / {config.limit < 0 ? "∞" : config.limit} คิว
                       </Kbd>
                       <SimpleTooltip text="ถัดไป">
@@ -356,32 +373,31 @@ export default async function EndgamePage({
                           action="provider"
                           type="submit"
                           form="mainform"
-                          disabled={
-                            !!q?.paid || closed
-                          }
+                          disabled={!!q?.paid || closed}
                         >
-                          <SendHorizonal /> {q ? "ยืนยันการชำระเงิน" : "ดำเนินการต่อ"}
+                          <SendHorizonal />{" "}
+                          {q ? "ยืนยันการชำระเงิน" : "ดำเนินการต่อ"}
                         </ActionButton>
                       </SimpleTooltip>
                     </div>
                   </div>
                 </fieldset>
               </WelcomeScreening>
-          </div>
-          <span className="m-1 rounded-sm border p-1 text-xs">
-            หากติดปัญหา โปรดแจ้งผ่านทาง
-            <a
-              href="https://discord.gg/HQwDXNhxuK"
-              className="text-green-200 underline"
-            >
-              ช่องดิสคอร์ด
-            </a>
-          </span>
-          {sid && !q && !isNew && <ClearCookie />}
-          <Watcher />
-        </PublicService>
-      </EndgameFormWrapper>
-    </DiscordLoginGate>
+            </div>
+            <span className="m-1 rounded-sm border p-1 text-xs">
+              หากติดปัญหา โปรดแจ้งผ่านทาง
+              <a
+                href="https://discord.gg/HQwDXNhxuK"
+                className="text-green-200 underline"
+              >
+                ช่องดิสคอร์ด
+              </a>
+            </span>
+            {sid && !q && !isNew && <ClearCookie />}
+            <Watcher />
+          </PublicService>
+        </EndgameFormWrapper>
+      </DiscordLoginGate>
     </QueueAvailability>
   );
 }

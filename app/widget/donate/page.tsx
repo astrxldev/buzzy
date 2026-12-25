@@ -1,11 +1,11 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import Image from "@/components/image";
 import posthog from "posthog-js";
 import { useEffect, useRef, useState } from "react";
 import DefaultImage from "#/favicon.webp";
 import { VersionCheck } from "@/app/client";
+import Image from "@/components/image";
 import { sse } from "@/lib/db/sse-endpoints";
 import { cn } from "@/lib/utils";
 import { markDone, markRunning } from "./api";
@@ -214,6 +214,7 @@ export default function () {
           </div>
         )}
       </AnimatePresence>
+      {/* biome-ignore lint/a11y/useMediaCaption: notification sound, nothing to caption */}
       <audio src="/assets/donate-sfx.wav" ref={sfx} preload="auto" />
       <VersionCheck headless />
     </>

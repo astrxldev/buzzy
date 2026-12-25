@@ -75,7 +75,7 @@ export default function TopDonateWidget() {
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [bar]);
+  }, []);
 
   return bar ? (
     <div className="relative h-full max-h-[20svw] w-full overflow-hidden rounded-full bg-[#252525]">

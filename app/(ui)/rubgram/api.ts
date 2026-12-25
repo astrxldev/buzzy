@@ -2,7 +2,6 @@
 
 import {
   and,
-  count as sqlCount,
   desc,
   eq,
   gt,
@@ -10,6 +9,7 @@ import {
   lt,
   not,
   sql,
+  count as sqlCount,
 } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -367,7 +367,9 @@ export async function getDiscordSession() {
     .then((v) => v[0]);
 }
 
-async function startDiscordLogin(destination: "/rubgram" | "/gacha" | "/repair") {
+async function startDiscordLogin(
+  destination: "/rubgram" | "/gacha" | "/repair",
+) {
   const state = crypto.randomUUID();
   const cookieStore = await cookies();
   cookieStore.set("discord-oauth", `${state}:${destination}`, {
@@ -380,7 +382,8 @@ async function startDiscordLogin(destination: "/rubgram" | "/gacha" | "/repair")
   const params = new URLSearchParams({
     client_id: DISCORD_CLIENT_ID,
     response_type: "code",
-    redirect_uri: process.env.DISCORD_REDIRECT_URI || `${BASE_URL}/rubgram/callback`,
+    redirect_uri:
+      process.env.DISCORD_REDIRECT_URI || `${BASE_URL}/rubgram/callback`,
     scope: "identify guilds.join guilds",
     state,
   });
