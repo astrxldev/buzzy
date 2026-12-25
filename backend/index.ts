@@ -106,7 +106,7 @@ async function seedDatabase() {
     .select({ id: user.id })
     .from(user)
     .where(eq(user.email, "admin@dgnr.us"));
-  if (existing) log("Admin account already exist, skipping creation");
+  if (existing.length) log("Admin account already exist, skipping creation");
   else if (env.INITIAL_ADMIN_PWD) {
     const u = await auth.api.signUpEmail({
       body: {
