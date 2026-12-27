@@ -3,6 +3,7 @@ import { BookAlert, List, X } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import banner from "#/logos/rubgram.webp";
+import { AstralPayment } from "@/components/astral-payment";
 import {
   PublicService,
   QueueAvailability,
@@ -20,10 +21,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import { getOrderCheckout } from "@/lib/astral-checkout";
 import { primaryDb } from "@/lib/db";
 import { repairTickets } from "@/lib/db/schema";
 import { LiveButton } from "../artifact/live";
-import { generateQrcode } from "../donate/api";
 import { Watcher } from "../rubgram/admin/client";
 import { getDiscordSession, loginRepairDiscord } from "../rubgram/api";
 import { DiscordLoginGate, WelcomeScreening } from "../rubgram/client";
@@ -32,8 +33,9 @@ import {
   cancelOwnRepair,
   expireRepairTickets,
   getRepairConfig,
+  startRepairPayment,
 } from "./actions";
-import { RepairForm, RepairPayment } from "./form";
+import { RepairForm } from "./form";
 
 export const metadata: Metadata = {
   title: "ซ่อมไอดี",
@@ -86,8 +88,8 @@ export default async function RepairPage() {
   );
   const closed = !active && (config.locked || config.full || config.noServices);
   const canSubmit = !active && !closed && !!session;
-  const qrcode =
-    active && !active.paid ? await generateQrcode(active.price) : "";
+  const checkout =
+    active && !active.paid ? await getOrderCheckout("repair", active.id) : null;
   const stateLabel = active
     ? active.paid
       ? "ยืนยันคิวแล้ว"
@@ -158,10 +160,10 @@ export default async function RepairPage() {
                 ) : (
                   <>
                     <h2 className="text-lg font-semibold">ชำระเงินและยืนยันคิว</h2>
-                    <RepairPayment
+                    <AstralPayment
+                      initial={checkout}
                       price={active.price}
-                      expires={active.expires}
-                      qrcode={qrcode}
+                      start={startRepairPayment.bind(null, active.id)}
                     />
                   </>
                 )}

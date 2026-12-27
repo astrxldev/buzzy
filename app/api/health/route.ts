@@ -96,6 +96,11 @@ const checks = {
       .then(() => true)
       .catch(() => false);
   },
+  async astralPay() {
+    return fetch("https://pay.astrxl.dev/health", {
+      signal: AbortSignal.timeout(5000),
+    });
+  },
   async tmn() {
     return fetch("https://api.sastify.xyz/health", {
       signal: AbortSignal.timeout(5000),

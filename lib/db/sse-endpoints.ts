@@ -22,6 +22,7 @@ export const sse = sseEndpointMap({
           "setFree",
           "cancel",
           "uploadSlip",
+          "expire",
         ]),
       })
       .or(

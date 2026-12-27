@@ -6,12 +6,9 @@ import posthog from "posthog-js";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Submitting } from "@/components/queue-submit-button";
-import { submitEndgame, submitEndgamePayment } from "./api";
+import { submitEndgame } from "./api";
 
-export function EndgameFormWrapper({
-  type,
-  ...props
-}: React.ComponentProps<"form"> & { type: "registration" | "payment" }) {
+export function EndgameFormWrapper({ ...props }: React.ComponentProps<"form">) {
   const router = useRouter();
   const { start, stop } = useProgress();
   const [pending, startTransition] = useTransition();
@@ -19,20 +16,13 @@ export function EndgameFormWrapper({
   async function submit(data: FormData) {
     start();
     try {
-      posthog.capture(
-        type === "registration"
-          ? "rubgram_registration_submitted"
-          : "rubgram_payment_submitted",
-      );
-      const result = await (type === "registration"
-        ? submitEndgame(data)
-        : submitEndgamePayment(data));
+      posthog.capture("rubgram_registration_submitted");
+      const result = await submitEndgame(data);
       if (typeof result === "string") {
         toast.error(result);
         return;
       }
-      if (type === "registration") router.replace("/rubgram");
-      else router.refresh();
+      router.replace("/rubgram");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {

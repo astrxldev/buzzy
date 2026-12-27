@@ -366,7 +366,12 @@ export function CancelButton({ sid }: { sid: string }) {
       onClick={() => {
         setLoading(true);
         posthog.capture("rubgram_cancelled", { sid });
-        cancel(sid).then(() => toast.success("คิวยกเลิกแล้ว"));
+        cancel(sid)
+          .then((ok) => {
+            if (ok) toast.success("คิวยกเลิกแล้ว");
+            else toast.error("ไม่สามารถยกเลิกคิวได้ กรุณาตรวจสอบสถานะการชำระเงิน");
+          })
+          .finally(() => setLoading(false));
         setServices([]);
       }}
       disabled={loading}

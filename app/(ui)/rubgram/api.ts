@@ -15,8 +15,13 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { actionLog } from "@/lib/api";
+import {
+  cancelOrderCheckout,
+  noActiveCheckout,
+  startCheckout,
+} from "@/lib/astral-checkout";
 import { adminCheck } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, primaryDb } from "@/lib/db";
 import {
   endgameDiscord,
   endgameExpired,
@@ -28,7 +33,6 @@ import {
   settings,
 } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
-import { checkSlip } from "@/lib/payment";
 import { getPostHogClient } from "@/lib/posthog-server";
 
 const { DISCORD_WEBHOOK_URL, DISCORD_CLIENT_ID, BASE_URL } =
@@ -283,84 +287,29 @@ export async function submitEndgame(formData: FormData) {
   return selectSubmission(queue);
 }
 
-export async function submitEndgamePayment(formData: FormData) {
-  const sid = formData.get("sid") as string;
-  const slip = formData.get("slip") as File;
-  if (!sid || !slip) return "กรุณาอัพโหลดสลิปให้ครบถ้วน";
-
-  const arrayBuffer = await slip.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  const queue = await db.transaction(async (tx) => {
-    const [s] = await tx
-      .select()
-      .from(endgameSubmissions)
-      .where(
-        and(eq(endgameSubmissions.id, sid), not(endgameSubmissions.deleted)),
-      )
-      .limit(1);
-    const [a] = await tx
-      .select()
-      .from(endgameExpired)
-      .where(eq(endgameExpired.id, sid))
-      .limit(1);
-    if (!s) {
-      if (a)
-        await tx.insert(endgameSubmissions).values({
-          ...a,
-          price: await calcPrice(a.service),
-        });
-      else return "คุณยังไม่ได้ลงทะเบียน";
-    }
-
-    // const processed = {
-    //   success: true,
-    //   data: { transRef: "test-abc", amount: 12345 },
-    // } as const;
-    const processed = await checkSlip(buffer, slip.type, (s || a).price);
-
-    if (!processed.success) return `${processed.code}: ${processed.message}`;
-
-    const [{ id: slipId }] = await tx
-      .insert(endgameSlips)
-      .values({
-        slip: buffer,
-        ref: processed.data.transRef,
-        amount: processed.data.amount?.toString(),
-        data: processed,
-      })
-      .returning({ id: endgameSlips.id })
-      .catch((e) => {
-        console.log(e);
-        return [{ id: "conflict" }];
-      });
-
-    if (slipId === "conflict") return "สลิปนี้ถูกใช้ไปแล้ว";
-
-    return await tx
-      .update(endgameSubmissions)
-      .set({
-        slip: slipId,
-      })
-      .returning({ queue: endgameSubmissions.queue, id: endgameSubmissions.id })
-      .where(eq(endgameSubmissions.id, sid));
+export async function startRubgramPayment(id: string) {
+  const session = await getDiscordSession();
+  if (!session) return null;
+  const [order] = await primaryDb
+    .select()
+    .from(endgameSubmissions)
+    .where(
+      and(
+        eq(endgameSubmissions.id, id),
+        eq(endgameSubmissions.user, session.uid),
+      ),
+    );
+  if (!order?.expires || order.paid) return null;
+  return startCheckout({
+    id: crypto.randomUUID(),
+    kind: "rubgram",
+    target: id,
+    owner: session.uid,
+    amount: order.price,
+    deadline: order.expires,
   });
-  revalidatePath("/rubgram/admin");
-  if (Array.isArray(queue)) {
-    sse.rubgram.pub("update", { type: "paid", sub: queue[0].id });
-    getPostHogClient().capture({
-      distinctId: sid,
-      event: "rubgram_payment_completed",
-      properties: {
-        submission_id: queue[0].id,
-        queue_position: queue[0].queue,
-      },
-    });
-  }
-  return Array.isArray(queue) ? queue[0] : queue;
 }
 
-// discord auth
 export async function getDiscordSession() {
   const c = await cookies();
   const token = c.get("discord");
@@ -422,6 +371,7 @@ export async function removeExpiredSubmissions() {
   const expiredCond = and(
     not(endgameSubmissions.paid),
     lt(endgameSubmissions.expires, new Date()),
+    noActiveCheckout("rubgram", endgameSubmissions.id),
   );
   const toRemove = await db
     .select({ count: sql<number>`COUNT(*)` })
@@ -471,14 +421,33 @@ export async function removeExpiredSubmissions() {
 }
 
 export async function cancel(sid: string) {
-  await db
+  const session = await getDiscordSession();
+  if (!session) return false;
+  const [order] = await primaryDb
+    .select({ id: endgameSubmissions.id })
+    .from(endgameSubmissions)
+    .where(
+      and(
+        eq(endgameSubmissions.id, sid),
+        eq(endgameSubmissions.user, session.uid),
+      ),
+    );
+  if (!order || !(await cancelOrderCheckout("rubgram", sid))) return false;
+  const [cancelled] = await primaryDb
     .update(endgameSubmissions)
     .set({ deleted: true })
-    .where(eq(endgameSubmissions.id, sid));
-
-  sse.rubgram.pub("update", { type: "cancel" });
-
+    .where(
+      and(
+        eq(endgameSubmissions.id, sid),
+        eq(endgameSubmissions.user, session.uid),
+        noActiveCheckout("rubgram", endgameSubmissions.id),
+      ),
+    )
+    .returning({ id: endgameSubmissions.id });
+  if (!cancelled) return false;
+  void sse.rubgram.pub("update", { type: "cancel" });
   revalidatePath("/rubgram");
+  return true;
 }
 
 export async function bulkDelete(ids: string[]) {

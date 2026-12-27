@@ -1,64 +1,38 @@
 import { sql } from "drizzle-orm";
-import { CircleX, QrCodeIcon, SendIcon } from "lucide-react";
+import { SendIcon } from "lucide-react";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import z from "zod";
 import { th } from "zod/v4/locales";
-import TruemoneyIcon from "#/assets/tmn.webp";
 import Cropper from "@/components/cropper";
 import {
   FormAction,
-  FormChoice,
   FormIf,
   FormInput,
   FormProvider,
-  FormTab,
   FormWrapper,
 } from "@/components/form";
 import { type FormSubmitResult, formParse } from "@/components/form-submit";
-import Image from "@/components/image";
-import { AnimatedTestimonials } from "@/components/ui/animated-testimonials";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { getArtifactConfig } from "@/lib/api";
+import { startCheckout } from "@/lib/astral-checkout";
 import { adminCheck } from "@/lib/auth";
 import { uidRegex } from "@/lib/const";
 import { db } from "@/lib/db";
 import { redis } from "@/lib/db/redis";
-import { donations, endgameSlips, submissions } from "@/lib/db/schema";
+import { donations, submissions } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
 import {
   type DonationSound,
   prepareDonationSound,
   storeDonationSound,
 } from "@/lib/donation-sound";
-import { checkSlip } from "@/lib/payment";
 import { getPostHogClient } from "@/lib/posthog-server";
-import { SlipUpload } from "../rubgram/admin/@modal/manual/client";
-import { DownloadButton } from "../rubgram/client";
-import { DynamicPPQR } from "./ppqr";
 import { DonationAmountInput, DonationSoundField } from "./sound-upload";
-
-const { TMN_DEST_PHONE_NUM, SASTIFY_API_PRIVKEY } = process.env as Record<
-  string,
-  string
->;
-
-type SastifyApiResponse =
-  | {
-      success: true;
-      data: {
-        amount: number;
-        status: "SUCCESS";
-      };
-    }
-  | {
-      success: false;
-      code?: string | number;
-      message: string;
-    };
 
 z.config(th());
 
@@ -70,31 +44,11 @@ const Schema = z
     amount: z.coerce
       .number("จำนวนต้องเป็นตัวเลข")
       .min(10, "โดเนทขั้นต่ำ 10 บาท")
-      .max(100000, "โดเนทได้ไม่เกิน 1 แสนบาท"),
+      .max(99999.99, "โดเนทได้ไม่เกิน 99,999.99 บาท"),
     image: z.file().optional(),
     sound: z.file().optional(),
+    sendAlert: z.enum(["true", "false"]).optional(),
   })
-  .and(
-    z.discriminatedUnion(
-      "type",
-      [
-        z.object({
-          type: z.literal("tmn"),
-          link: z.httpUrl("ใส่ลิ้งค์อั่งเปา TrueMoney ก่อน"),
-        }),
-        z.object({
-          type: z.literal("pp"),
-          slip: z.file("อัพโหลดสลิปโอนเงินด้วย"),
-        }),
-        z.object({
-          type: z.literal("manual"),
-          sendAlert: z.enum(["true", "false"]).optional(),
-        }),
-      ],
-      // impossible but edge case
-      "internal: ประเภท donate ไม่ถูกต้อง",
-    ),
-  )
   .and(
     z.discriminatedUnion("artifact", [
       z.object({
@@ -117,23 +71,19 @@ export default async function DonationForm({
   if (manual && !(await adminCheck())) throw new Error("Unauthorized");
   //#region Server Data Load
   const artifactConfig = await getArtifactConfig();
+  const checkoutId = crypto.randomUUID();
   //#region Submit Handler
   async function submit(data: FormData): Promise<FormSubmitResult> {
     "use server";
     if (manual) {
       if (!(await adminCheck())) throw new Error("Unauthorized");
     }
-    if (data.getAll("type").length > 1) {
-      return {
-        error: { where: "type", what: "เลือกวิธีการชำระเงินได้เพียงรายการเดียว" },
-      };
-    }
-    if (manual) {
-      data.set("type", "manual");
-    }
     const { $, error } = formParse(Schema, data);
     if (error) return { error };
-    if (!manual && $.type === "manual") throw new Error("Unauthorized");
+    if (!manual && !(await getArtifactConfig()).donatePromptpay)
+      return { error: "ขณะนี้พร้อมเพย์ใช้ไม่ได้ชั่วคราว" };
+    if (Number($.amount.toFixed(2)) !== $.amount)
+      return { error: { where: "amount", what: "ระบุทศนิยมไม่เกิน 2 ตำแหน่ง" } };
 
     let preparedSound: DonationSound | null;
     try {
@@ -156,91 +106,35 @@ export default async function DonationForm({
         : $.artifact === "false"
           ? $.message.match(/\b(?:[0-35-9]|18)\d{8}\b/)?.[0]
           : undefined;
-    const sendAlert =
-      $.amount >= 10 && ($.type !== "manual" || $.sendAlert === "true");
+    const sendAlert = !manual || $.sendAlert === "true";
+    const { name, amount, message, image } = $;
+    const downscaled = image
+      ? await new Bun.Image(await image.arrayBuffer())
+          .resize(512, 512)
+          .webp()
+          .toBuffer()
+      : undefined;
+    const sound = await storeDonationSound(redis, preparedSound);
+
+    if (!manual) {
+      await startCheckout({
+        id: checkoutId,
+        kind: "donation",
+        target: checkoutId,
+        amount,
+        deadline: new Date(Date.now() + 20 * 60_000),
+        donation: {
+          name,
+          message,
+          uid: uid ?? null,
+          image: downscaled?.toString("base64") ?? null,
+          sound: sound ?? null,
+        },
+      });
+      redirect(`/donate/pay/${checkoutId}`);
+    }
 
     const result = await db.transaction(async (tx) => {
-      if ($.type === "pp") {
-        const arrayBuffer = await $.slip.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
-        const processed = await checkSlip(buffer, $.slip.type, $.amount);
-        if (!processed.success) {
-          ph.capture({
-            distinctId,
-            event: "donation_slip_check_failed",
-            properties: {
-              amount: $.amount,
-              code: processed.code,
-              message: processed.message,
-            },
-          });
-          return {
-            error: {
-              where: "slip",
-              what: `${processed.code}: ${processed.message}`,
-            },
-          };
-        }
-        const [check] = await tx
-          .insert(endgameSlips)
-          .values({
-            slip: buffer,
-            amount: $.amount.toString(),
-            data: processed,
-            ref: processed.data.transRef,
-          })
-          .returning({ id: endgameSlips.id })
-          .catch((e) => {
-            console.log(e);
-            return [{ id: "conflict" }];
-          });
-        if (check.id === "conflict") {
-          ph.capture({
-            distinctId,
-            event: "donation_slip_conflict",
-            properties: { amount: $.amount },
-          });
-          return { error: { where: "slip", what: "สลิปนี้ถูกใช้ไปแล้ว" } };
-        }
-      } else if ($.type === "tmn") {
-        const res: SastifyApiResponse = await fetch(
-          "https://api.sastify.xyz/v1/gateway/tmn",
-          {
-            method: "POST",
-            headers: {
-              authorization: `Bearer ${SASTIFY_API_PRIVKEY}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              amount: $.amount,
-              phone_number: TMN_DEST_PHONE_NUM,
-              voucher_url: $.link,
-            }),
-            signal: AbortSignal.timeout(30_000),
-          },
-        )
-          .then((r) => r.json())
-          .catch((e) => e);
-        if (!res.success) {
-          ph.capture({
-            distinctId,
-            event: "donation_payment_failed",
-            properties: { amount: $.amount, message: res.message },
-          });
-          return { error: { where: "link", what: res.message } };
-        }
-      }
-
-      const { name, amount, message, image } = $;
-
-      const downscaled = image
-        ? await new Bun.Image(await image.arrayBuffer())
-            .resize(512, 512)
-            .webp()
-            .toBuffer()
-        : undefined;
-
-      const sound = await storeDonationSound(redis, preparedSound);
       const [donation] = await tx
         .insert(donations)
         .values({
@@ -249,7 +143,6 @@ export default async function DonationForm({
           message,
           image: downscaled,
           sound,
-          method: $.type === "manual" ? undefined : $.type,
           uid: uid || null,
           // dont send on screen if less than 10
           sent: !sendAlert,
@@ -275,7 +168,6 @@ export default async function DonationForm({
       }
       return { donation };
     });
-    if (result.error) return { error: result.error };
     const donation = result.donation;
     if (sendAlert) {
       sse.donate.pub("ping", {
@@ -296,7 +188,6 @@ export default async function DonationForm({
       event: manual ? "donation_admin_manual_create" : "donation_completed",
       properties: {
         amount: $.amount,
-        payment_method: $.type === "manual" ? undefined : $.type,
         artifact: !!uid,
         has_image: !!$.image,
         on_screen: sendAlert,
@@ -358,127 +249,6 @@ export default async function DonationForm({
           </FormIf>
         </>
       )}
-      {!manual && (
-        <FormTab
-          label="วิธีการโอนเงิน"
-          name="type"
-          tabs={[
-            {
-              label: (
-                <span className="flex items-center gap-1">
-                  <QrCodeIcon className="size-6" />
-                  PromptPay
-                </span>
-              ),
-              value: "pp",
-            },
-            {
-              label: (
-                <span className="flex items-center gap-1">
-                  <Image
-                    src={TruemoneyIcon}
-                    alt="Truemoney"
-                    className="h-6 w-12 object-cover"
-                  />
-                  TrueMoney
-                </span>
-              ),
-              value: "tmn",
-            },
-          ]}
-        >
-          <FormChoice value="tmn">
-            {artifactConfig.donateTruemoney ? (
-              <FormInput name="link" label="ลิ้งค์อั่งเปา">
-                <Input placeholder="https://gift.truemoney.com/campaign/?v=..." />
-              </FormInput>
-            ) : (
-              <div className="flex gap-2">
-                <CircleX className="text-red-500" />{" "}
-                ขณะนี้การโอนเงินด้วยทรูมันนี่ใช้ไม่ได้ชั่วคราว
-              </div>
-            )}
-          </FormChoice>
-          <FormChoice value="pp">
-            {artifactConfig.donatePromptpay ? (
-              <div className="grid min-w-0 items-stretch gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(14rem,0.8fr)]">
-                <div className="flex h-full min-w-0 flex-col gap-6">
-                  <div className="grid min-w-0 items-center gap-6">
-                    <div
-                      className={
-                        manual
-                          ? "flex w-full gap-2 pb-2"
-                          : "flex w-fit min-w-0 max-w-full items-center justify-center justify-self-center gap-4 rounded-xl border bg-card/50 p-6 sm:gap-6 sm:p-8"
-                      }
-                    >
-                      <DynamicPPQR />
-                      <div
-                        className={
-                          manual
-                            ? "relative flex shrink-0 flex-col"
-                            : "relative flex min-w-0 flex-col gap-1"
-                        }
-                      >
-                        <span className="text-sm font-bold">บัญชีรับโดเนท</span>
-                        <span className="text-sm text-muted-foreground">
-                          ผู้รับ: นาย พัชรพล พลพันธุ์
-                        </span>
-                        <span className="text-sm text-muted-foreground">
-                          บัญชี: xxx-x-x8666-x
-                        </span>
-                        <span className="text-sm text-muted-foreground">
-                          เลขที่อ้างอิง: 004999056945438
-                        </span>
-                        <DownloadButton />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="min-w-0 rounded-xl border bg-card/50 p-4">
-                    <h3 className="mb-3 text-sm font-semibold">
-                      โอนและส่งสลิปยังไง?
-                    </h3>
-                    <AnimatedTestimonials
-                      autoplay
-                      compact
-                      testimonials={[
-                        {
-                          name: "1. เตรียมยอดและ QR",
-                          designation: "เริ่มจากเลือกจำนวนโดเนท",
-                          quote:
-                            "ใส่จำนวนเงินในฟอร์ม แล้วดาวน์โหลด QR Code เพื่อใช้สแกนจ่ายผ่านแอปธนาคาร",
-                          src: "/donate_tutorial/input.webp",
-                        },
-                        {
-                          name: "2. โอนผ่านธนาคาร",
-                          designation: "เช็กข้อมูลก่อนยืนยัน",
-                          quote:
-                            "เปิดแอปธนาคาร เลือกสแกน QR จากรูป ตรวจชื่อผู้รับและยอดเงินให้ถูกต้องก่อนโอน",
-                          src: "/donate_tutorial/pay.webp",
-                        },
-                        {
-                          name: "3. แนบสลิป",
-                          designation: "ยืนยันโดเนทให้เรียบร้อย",
-                          quote:
-                            "บันทึกสลิปหลังโอน กลับมาแนบในช่องอัพโหลด แล้วกดปุ่มโดเนทเพื่อส่งรายการ",
-                          src: "/donate_tutorial/upload.webp",
-                        },
-                      ]}
-                    />
-                  </div>
-                </div>
-                <FormInput name="slip" label="แนบสลิป" className="min-w-0">
-                  <SlipUpload variant="dropzone" className="flex-1" />
-                </FormInput>
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <CircleX className="text-red-500" />{" "}
-                ขณะนี้การโอนเงินด้วยพร้อมเพย์ใช้ไม่ได้ชั่วคราว
-              </div>
-            )}
-          </FormChoice>
-        </FormTab>
-      )}
       {manual && (
         <FormInput
           name="sendAlert"
@@ -501,7 +271,7 @@ export default async function DonationForm({
             }
           >
             <SendIcon />
-            โดเนท
+            {manual ? "โดเนท" : "สร้าง QR PromptPay"}
           </FormAction>
         </Button>
       </div>

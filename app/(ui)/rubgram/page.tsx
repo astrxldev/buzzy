@@ -11,8 +11,8 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
-import QRCode from "react-qr-code";
 import banner from "#/logos/rubgram.webp";
+import { AstralPayment } from "@/components/astral-payment";
 import { Conditional } from "@/components/conditional";
 import {
   MobileQueueActions,
@@ -48,19 +48,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getOrderCheckout } from "@/lib/astral-checkout";
 import { db } from "@/lib/db";
 import { endgameSubmissions } from "@/lib/db/schema";
 import { LiveButton } from "../artifact/live";
-import { generateQrcode } from "../donate/api";
-import { SlipUpload } from "./admin/@modal/manual/client";
 import { Watcher } from "./admin/client";
-import { getDiscordSession, getEndgameConfig, getUserSubmissions } from "./api";
+import {
+  getDiscordSession,
+  getEndgameConfig,
+  getUserSubmissions,
+  startRubgramPayment,
+} from "./api";
 import {
   CancelButton,
   ClearCookie,
-  Countdown,
   DiscordLoginGate,
-  DownloadButton,
   PriceEstimation,
   ServiceSelector,
   SubmissionListModal,
@@ -102,6 +104,7 @@ export default async function EndgamePage({
                 and e2.queue < endgame.submissions.queue
             )
           `,
+            id: endgameSubmissions.id,
             paid: endgameSubmissions.paid,
             price: endgameSubmissions.price,
             expires: endgameSubmissions.expires,
@@ -109,6 +112,7 @@ export default async function EndgamePage({
           .from(endgameSubmissions)
           .where(
             and(
+              eq(endgameSubmissions.user, session?.uid ?? ""),
               or(
                 eq(endgameSubmissions.id, sid.value),
                 and(
@@ -138,7 +142,8 @@ export default async function EndgamePage({
 
   const closed = !q && !!(config.locked || config.full);
 
-  const qrcode = q ? await generateQrcode(q.price) : "";
+  const checkout =
+    q && !q.paid ? await getOrderCheckout("rubgram", q.id) : null;
 
   const queueStatus = q
     ? q.paid
@@ -159,10 +164,7 @@ export default async function EndgamePage({
           userSubs={userSubs}
           bypass={!!q || closed}
         >
-          <EndgameFormWrapper
-            id="mainform"
-            type={q ? "payment" : "registration"}
-          >
+          <EndgameFormWrapper id="mainform">
             <PublicService
               desktopAsideOnly={!q?.paid}
               title="รับกรรมแทนทางบ้าน"
@@ -246,42 +248,13 @@ export default async function EndgamePage({
                 >
                   <div className="min-w-0">
                     {q ? (
-                      <>
-                        <div className="flex flex-col items-center gap-2">
-                          <div className="flex w-full flex-col gap-4 sm:flex-row">
-                            <div className="shrink-0 rounded bg-white p-1">
-                              <QRCode value={qrcode} size={128 - 8} />
-                            </div>
-                            <div className="relative flex min-w-0 flex-col">
-                              <span className="text-lg font-bold">
-                                ยอดชำระ {q.price} บาท{" "}
-                                {q.expires && (
-                                  <Kbd suppressHydrationWarning>
-                                    <Countdown
-                                      time={q.expires}
-                                      refreshWhenOver
-                                    />
-                                  </Kbd>
-                                )}
-                              </span>
-                              <span className="text-sm text-muted-foreground">
-                                ผู้รับ: นาย พัชรพล พลพันธุ์
-                              </span>
-                              <span className="text-sm text-muted-foreground">
-                                บัญชี: xxx-x-x8666-x
-                              </span>
-                              <span className="text-sm text-muted-foreground">
-                                เลขที่อ้างอิง: 004999056945438
-                              </span>
-                              <DownloadButton />
-                            </div>
-                          </div>
-                          <div className="flex flex-col w-full">
-                            <SlipUpload />
-                          </div>
-                        </div>
-                        <input hidden name="sid" readOnly value={sid?.value} />
-                      </>
+                      !q.paid && (
+                        <AstralPayment
+                          initial={checkout}
+                          price={q.price}
+                          start={startRubgramPayment.bind(null, q.id)}
+                        />
+                      )
                     ) : (
                       <>
                         <div className="flex flex-col gap-3">
@@ -350,7 +323,7 @@ export default async function EndgamePage({
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
-                              <CancelButton sid={sid?.value ?? ""} />
+                              <CancelButton sid={q.id} />
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
@@ -377,12 +350,13 @@ export default async function EndgamePage({
                       >
                         {count} / {config.limit < 0 ? "∞" : config.limit} คิว
                       </Kbd>
-                      <SimpleTooltip text="ถัดไป">
-                        <QueueSubmitButton disabled={!!q?.paid || closed}>
-                          <SendHorizonal />{" "}
-                          {q ? "ยืนยันการชำระเงิน" : "ดำเนินการต่อ"}
-                        </QueueSubmitButton>
-                      </SimpleTooltip>
+                      {!q && (
+                        <SimpleTooltip text="ถัดไป">
+                          <QueueSubmitButton disabled={closed}>
+                            <SendHorizonal /> ดำเนินการต่อ
+                          </QueueSubmitButton>
+                        </SimpleTooltip>
+                      )}
                     </div>
                   </div>
                 </fieldset>

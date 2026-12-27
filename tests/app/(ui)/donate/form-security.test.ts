@@ -5,11 +5,7 @@ import type { FormSubmitResult } from "@/components/form-submit";
 let authorized = true;
 const writes: unknown[] = [];
 const publish = mock(() => Promise.resolve(1));
-const checkSlip = mock(async () => ({
-  success: false,
-  code: "REJECTED",
-  message: "Invalid slip",
-}));
+const startCheckout = mock(async (_input: unknown) => null);
 const transaction = mock(async (fn: (tx: unknown) => Promise<unknown>) =>
   fn({
     insert: () => ({
@@ -29,23 +25,20 @@ mock.module("@/lib/db/redis", () => ({ redis: null }));
 mock.module("@/lib/db/sse-endpoints", () => ({
   sse: { donate: { pub: publish } },
 }));
-mock.module("@/lib/payment", () => ({ checkSlip }));
+mock.module("@/lib/astral-checkout", () => ({ startCheckout }));
 mock.module("@/lib/posthog-server", () => ({
   getPostHogClient: () => ({ capture: () => {} }),
 }));
 mock.module("next/cache", () => ({ revalidatePath: () => {} }));
+mock.module("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(url);
+  },
+}));
 mock.module("@/lib/api", () => ({
-  getArtifactConfig: async () => ({ locked: false }),
+  getArtifactConfig: async () => ({ locked: false, donatePromptpay: true }),
 }));
-mock.module("#/assets/tmn.webp", () => ({ default: "tmn.webp" }));
 mock.module("@/components/cropper", () => ({ default: () => null }));
-mock.module("@/app/(ui)/rubgram/admin/@modal/manual/client", () => ({
-  SlipUpload: () => null,
-}));
-mock.module("@/app/(ui)/rubgram/client", () => ({
-  DownloadButton: () => null,
-}));
-mock.module("@/app/(ui)/donate/ppqr", () => ({ DynamicPPQR: () => null }));
 mock.module("@/app/(ui)/donate/sound-upload", () => ({
   DonationAmountInput: () => null,
   DonationSoundField: () => null,
@@ -71,33 +64,22 @@ beforeEach(() => {
   writes.length = 0;
   publish.mockClear();
   transaction.mockClear();
-  checkSlip.mockClear();
+  startCheckout.mockClear();
 });
 
-for (const types of [
-  ["pp", "manual"],
-  ["manual", "pp"],
-  ["pp", "pp"],
-]) {
-  test(`public action rejects duplicate payment types: ${types.join(", ")}`, async () => {
-    const submit = await action();
-    authorized = false;
-    await expect(submit(request(types))).resolves.toHaveProperty(
-      "error.where",
-      "type",
-    );
-    expect(transaction).not.toHaveBeenCalled();
-    expect(checkSlip).not.toHaveBeenCalled();
-    expect(publish).not.toHaveBeenCalled();
-    expect(writes).toHaveLength(0);
-  });
-}
-
-test("public action rejects a single forged manual type", async () => {
+test("forged manual and legacy payment fields still require an Astral Pay checkout", async () => {
   const submit = await action();
   authorized = false;
-  await expect(submit(request(["manual"]))).rejects.toThrow("Unauthorized");
+  const data = request(["manual", "tmn", "pp"]);
+  data.set("link", "https://example.com");
+  data.set("slip", new File(["test"], "slip.png", { type: "image/png" }));
+  await expect(submit(data)).rejects.toThrow("/donate/pay/");
+  expect(startCheckout).toHaveBeenCalledTimes(1);
+  expect(startCheckout).toHaveBeenCalledWith(
+    expect.objectContaining({ kind: "donation", amount: 10 }),
+  );
   expect(transaction).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
 });
 
 test("manual action rechecks authorization after the form was rendered", async () => {
@@ -114,19 +96,17 @@ test("authorized manual action still saves and publishes without payment verific
     close: true,
   });
   expect(writes).toHaveLength(1);
-  expect(checkSlip).not.toHaveBeenCalled();
+  expect(startCheckout).not.toHaveBeenCalled();
   expect(publish).toHaveBeenCalledWith(
     "ping",
     expect.objectContaining({ amount: 10 }),
   );
 });
 
-test("ordinary public PromptPay submission still checks the slip", async () => {
+test("ordinary public checkout amounts are limited to satang precision", async () => {
   const submit = await action();
-  const data = request(["pp"]);
-  data.set("slip", new File(["test"], "slip.png", { type: "image/png" }));
-  await expect(submit(data)).resolves.toHaveProperty("error.where", "slip");
-  expect(checkSlip).toHaveBeenCalledTimes(1);
-  expect(writes).toHaveLength(0);
-  expect(publish).not.toHaveBeenCalled();
+  const data = request();
+  data.set("amount", "10.001");
+  await expect(submit(data)).resolves.toHaveProperty("error.where", "amount");
+  expect(startCheckout).not.toHaveBeenCalled();
 });
