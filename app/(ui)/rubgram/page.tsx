@@ -5,7 +5,6 @@ import {
   CircleDollarSign,
   List,
   SendHorizonal,
-  X,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -242,12 +241,38 @@ export default async function EndgamePage({
                   inert={!!q?.paid || (!q && (config.locked || config.full))}
                   className="contents"
                 >
-                  <div className="min-w-0">
+                  <div
+                    className={q ? "flex min-w-0 justify-center" : "min-w-0"}
+                  >
                     {q ? (
                       !q.paid && (
                         <AstralPayment
                           initial={checkout}
-                          cancelHref="/rubgram?new"
+                          cancelControl={
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  type="button"
+                                  className="w-full text-muted-foreground"
+                                >
+                                  ยกเลิกรายการ
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>แน่ใจหรอ</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    ต้องการยกเลิกการชำระเงินและคิวของคุณหรือไม่
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
+                                  <CancelButton sid={q.id} />
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          }
                           price={q.price}
                           start={startRubgramPayment.bind(null, q.id)}
                         />
@@ -305,27 +330,6 @@ export default async function EndgamePage({
                   {!q && <PromptPayAgreement />}
                   <div className="flex flex-wrap items-center gap-3 border-t pt-6 justify-between">
                     <div className="flex flex-wrap items-center gap-2">
-                      {q && (
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="destructive" type="button">
-                              <X /> ยกเลิก
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>แน่ใจหรอ</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                ต้องการยกเลิกการลงคิวของคุณหรือไม่
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
-                              <CancelButton sid={q.id} />
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      )}
                       <Suspense>
                         <LiveButton />
                       </Suspense>

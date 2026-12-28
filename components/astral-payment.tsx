@@ -18,11 +18,13 @@ type Checkout = Awaited<ReturnType<typeof checkoutStatus>>;
 export function AstralPayment({
   initial = null,
   cancelHref,
+  cancelControl,
   start,
   price,
 }: {
   initial?: Checkout;
   cancelHref?: string;
+  cancelControl?: React.ReactNode;
   start?: () => Promise<Checkout>;
   price?: number;
 }) {
@@ -141,24 +143,26 @@ export function AstralPayment({
                 ระบบยืนยันอัตโนมัติ ไม่ต้องส่งสลิป
               </span>
             </p>
-            <Button
-              type="button"
-              variant="ghost"
-              className="w-full text-muted-foreground"
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  if (!(await cancelPayment(checkout.id))) throw Error();
-                  if (cancelHref) {
-                    router.replace(cancelHref);
-                    return { ...checkout, state: "cancelled", qr: null };
-                  }
-                  return checkoutStatus(checkout.id);
-                })
-              }
-            >
-              ยกเลิกรายการ
-            </Button>
+            {cancelControl ?? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full text-muted-foreground"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    if (!(await cancelPayment(checkout.id))) throw Error();
+                    if (cancelHref) {
+                      router.replace(cancelHref);
+                      return { ...checkout, state: "cancelled", qr: null };
+                    }
+                    return checkoutStatus(checkout.id);
+                  })
+                }
+              >
+                ยกเลิกรายการ
+              </Button>
+            )}
           </div>
         </div>
       ) : (
@@ -221,6 +225,7 @@ export function AstralPayment({
                 : "สร้าง QR PromptPay " + price + " บาท"}
           </Button>
         )}
+      {state !== "open" && !paid && cancelControl}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
