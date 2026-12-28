@@ -1,3 +1,6 @@
+import { ArrowLeft } from "lucide-react";
+import Image from "@/components/image";
+import logo from "#/logos/donate.webp";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -14,11 +17,31 @@ export default async function DonationPayment({
   const checkout = await checkoutStatus(id, true);
   if (!checkout) notFound();
   return (
-    <main className="mx-auto grid max-w-xl gap-4 p-6">
-      <h1 className="text-xl font-bold">ชำระเงินโดเนท</h1>
+    <main className="mx-auto w-full max-w-md px-4 py-6 sm:py-12">
+      <header className="mb-5 flex items-center gap-3">
+        <Image
+          src={logo}
+          alt=""
+          width={56}
+          height={56}
+          className="size-14 object-contain"
+        />
+        <div>
+          <h1 className="text-xl font-bold">ชำระเงินโดเนท</h1>
+          <p className="text-sm text-muted-foreground">
+            ยอดโดเนท {checkout.requested} บาท
+          </p>
+        </div>
+      </header>
       <AstralPayment initial={checkout} />
-      <Link href="/donate" className="underline">
-        กลับหน้าโดเนท
+      <Link
+        href="/donate"
+        className="mt-5 flex min-h-11 items-center justify-center gap-2 text-sm font-medium hover:underline"
+      >
+        <ArrowLeft size={16} />
+        {["cancelled", "failed", "expired"].includes(checkout.state)
+          ? "กลับไปสร้างรายการใหม่"
+          : "กลับหน้าโดเนท"}
       </Link>
     </main>
   );

@@ -36,6 +36,7 @@ export async function getCheckout(id: string) {
     id: row.id,
     state: row.state,
     amount: row.payable,
+    requested: row.amount,
     qr: row.qr,
     expires: row.expires.toISOString(),
   };

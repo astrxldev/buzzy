@@ -2,6 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import {
+  Clock3,
+  Download,
+  QrCode,
+  CheckCircle2,
+  TriangleAlert,
+  LoaderCircle,
+} from "lucide-react";
 import QRCode from "react-qr-code";
 import { cancelPayment, checkoutStatus } from "@/lib/astral-checkout-actions";
 import { Button } from "./ui/button";
@@ -28,15 +36,30 @@ export function AstralPayment({
     if (!id || (state !== "open" && state !== "creating")) return;
     setNow(Date.now());
     let cancelled = false;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    let polling = false;
     const interval = setInterval(async () => {
-      setNow(Date.now());
+      if (polling) return;
+      polling = true;
       const row = await checkoutStatus(id).catch(() => null);
-      if (cancelled || !row) return;
+      polling = false;
+      if (cancelled) return;
+      if (!row) {
+        setError("ตรวจสอบสถานะไม่ได้ กรุณารีเฟรชหน้าเว็บก่อนโอนอีกครั้ง");
+        return;
+      }
       setCheckout(row);
-      if (row.state === "paid" || row.state === "expired") router.refresh();
+      if (
+        row.state === "paid" ||
+        row.state === "expired" ||
+        row.state === "cancelled" ||
+        row.state === "failed"
+      )
+        router.refresh();
     }, 2500);
     return () => {
       cancelled = true;
+      clearInterval(timer);
       clearInterval(interval);
     };
   }, [id, state, router]);
@@ -73,7 +96,7 @@ export function AstralPayment({
       if (!context) return;
       context.fillStyle = "#fff";
       context.fillRect(0, 0, 512, 512);
-      context.drawImage(image, 24, 24, 464, 464);
+      context.drawImage(image, 48, 48, 416, 416);
       const link = document.createElement("a");
       link.download = "promptpay.png";
       link.href = canvas.toDataURL("image/png");
@@ -84,67 +107,151 @@ export function AstralPayment({
       URL.revokeObjectURL(source);
     }
   }
+
+  const seconds =
+    checkout && now
+      ? Math.max(0, Math.ceil((Date.parse(checkout.expires) - now) / 1000))
+      : 0;
+  const waiting = state === "creating" || (state === "open" && expired);
+  const paid = state === "paid";
+  const failed = state === "failed";
+  const Icon = waiting
+    ? LoaderCircle
+    : paid
+      ? CheckCircle2
+      : failed
+        ? TriangleAlert
+        : Clock3;
   return (
-    <div className="grid justify-items-start gap-3" aria-live="polite">
-      {(!checkout || checkout.state === "failed") && start && (
-        <Button type="button" disabled={busy} onClick={() => void run(start)}>
-          สร้าง QR PromptPay {price !== undefined && `${price} บาท`}
-        </Button>
-      )}
-      {checkout?.state === "open" && !expired && checkout.qr && (
-        <>
-          <div ref={qr} className="rounded bg-white p-3">
-            <QRCode value={checkout.qr} size={224} />
+    <section className="w-full max-w-md space-y-3">
+      {checkout?.state === "open" && !expired && checkout.qr ? (
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+          <div className="flex items-center justify-between bg-[#113762] px-5 py-3 text-white">
+            <strong className="text-lg">
+              Prompt<span className="text-[#83e5ff]">Pay</span>
+            </strong>
+            <span className="flex items-center gap-2 tabular-nums" role="timer">
+              <Clock3 size={16} />
+              {now
+                ? String(Math.floor(seconds / 60)).padStart(2, "0") +
+                  ":" +
+                  String(seconds % 60).padStart(2, "0")
+                : "--:--"}
+            </span>
           </div>
-          <p>ยอดที่ต้องชำระ {checkout.amount} บาท</p>
-          {now > 0 && (
-            <p>
-              เวลาที่เหลือ{" "}
-              {Math.max(
-                0,
-                Math.ceil((Date.parse(checkout.expires) - now) / 1000),
-              )}{" "}
-              วินาที
+          <div className="grid justify-items-center gap-3 p-4 text-center sm:p-6">
+            <div>
+              <p className="text-sm text-muted-foreground">ยอดที่ต้องโอน</p>
+              <p className="text-4xl font-bold tabular-nums">
+                {checkout.amount} <span className="text-lg">บาท</span>
+              </p>
+            </div>
+            <div
+              ref={qr}
+              className="w-full max-w-[272px] rounded-xl border bg-white p-6"
+            >
+              <QRCode
+                value={checkout.qr}
+                size={224}
+                style={{ width: "100%", height: "auto" }}
+              />
+            </div>
+            <p className="text-sm leading-relaxed">
+              สแกนแล้วโอนให้ตรงยอดรวมสตางค์
+              <br />
+              <span className="text-muted-foreground">
+                ระบบยืนยันอัตโนมัติ ไม่ต้องส่งสลิป
+              </span>
             </p>
-          )}
-          <p>ระบบจะยืนยันอัตโนมัติเมื่อได้รับเงิน</p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void downloadQr()}
+            <Button
+              className="h-11 w-full"
+              type="button"
+              onClick={() => void downloadQr()}
+            >
+              <Download />
+              บันทึก QR ลงเครื่อง
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full text-muted-foreground"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  if (!(await cancelPayment(checkout.id))) throw Error();
+                  return checkoutStatus(checkout.id);
+                })
+              }
+            >
+              ยกเลิกรายการ
+            </Button>
+          </div>
+        </div>
+      ) : (
+        checkout && (
+          <div
+            role="status"
+            className="grid justify-items-center gap-3 rounded-2xl border bg-card px-5 py-9 text-center"
           >
-            ดาวน์โหลด QR
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                if (!(await cancelPayment(checkout.id))) throw new Error();
-                return checkoutStatus(checkout.id);
-              })
-            }
-          >
-            ยกเลิกรายการชำระเงิน
-          </Button>
-        </>
+            <Icon
+              size={40}
+              className={
+                waiting
+                  ? "animate-spin text-muted-foreground"
+                  : paid
+                    ? "text-emerald-500"
+                    : failed
+                      ? "text-amber-500"
+                      : "text-muted-foreground"
+              }
+            />
+            <h2 className="text-lg font-semibold">
+              {waiting
+                ? "กำลังตรวจสอบรายการ"
+                : paid
+                  ? "ชำระเงินสำเร็จ"
+                  : failed
+                    ? "สร้าง QR ไม่สำเร็จ"
+                    : state === "expired"
+                      ? "QR หมดอายุแล้ว"
+                      : "ยกเลิกรายการแล้ว"}
+            </h2>
+            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+              {waiting
+                ? "รอสักครู่ หากโอนแล้วไม่ต้องโอนซ้ำ"
+                : paid
+                  ? "ระบบยืนยันยอดเรียบร้อยแล้ว"
+                  : failed
+                    ? "ยังไม่มี QR สำหรับรายการนี้ กรุณาลองสร้างรายการใหม่อีกครั้ง"
+                    : "กรุณาอย่าโอนด้วย QR เดิม"}
+            </p>
+          </div>
+        )
       )}
-      {checkout?.state === "creating" && <p>กำลังตรวจสอบรายการชำระเงิน</p>}
-      {checkout?.state === "open" && expired && (
-        <p>หมดเวลาสแกน QR กำลังตรวจสอบสถานะ</p>
-      )}
-      {checkout?.state === "paid" && <p>ชำระเงินสำเร็จ</p>}
-      {checkout?.state === "expired" && <p>หมดเวลาชำระเงิน</p>}
-      {checkout?.state === "cancelled" && <p>ยกเลิกรายการชำระเงินแล้ว</p>}
-      {checkout?.state === "failed" && <p>ไม่สามารถสร้างรายการชำระเงินได้</p>}
       {start &&
-        (checkout?.state === "cancelled" || checkout?.state === "expired") && (
-          <Button type="button" disabled={busy} onClick={() => void run(start)}>
-            สร้าง QR ใหม่
+        (!checkout ||
+          failed ||
+          state === "cancelled" ||
+          state === "expired") && (
+          <Button
+            type="button"
+            className="h-11 w-full"
+            disabled={busy}
+            onClick={() => void run(start)}
+          >
+            <QrCode />
+            {busy
+              ? "กำลังสร้าง QR"
+              : checkout
+                ? "สร้าง QR ใหม่"
+                : "สร้าง QR PromptPay " + price + " บาท"}
           </Button>
         )}
-      {error && <p role="alert">{error}</p>}
-    </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
