@@ -1,3 +1,4 @@
+import { releaseStaleCheckouts, noActiveCheckout } from "@/lib/astral-checkout";
 import { env } from "node:process";
 import { cron, redis } from "bun";
 import { formatDistanceToNow } from "date-fns";
@@ -77,15 +78,23 @@ async function checkMobileSyncExpiration() {
 
 async function checkRubgramExpiration() {
   const { log, schedule } = logger("rubgramExpiration");
+  await releaseStaleCheckouts();
   const { removed } = await removeExpiredSubmissions();
   if (removed) log("Purged", removed, "submissions");
 
   const expirable = await db
     .select({ expires: endgameSubmissions.expires })
     .from(endgameSubmissions)
-    .where(not(endgameSubmissions.paid));
+    .where(
+      and(
+        not(endgameSubmissions.paid),
+        noActiveCheckout("rubgram", endgameSubmissions.id),
+      ),
+    );
   schedule(
-    expirable.map((e) => e.expires).filter((x): x is Date => !!x),
+    [new Date(Date.now() + 60000), ...expirable.map((e) => e.expires)].filter(
+      (x): x is Date => !!x,
+    ),
     checkRubgramExpiration,
   );
 }

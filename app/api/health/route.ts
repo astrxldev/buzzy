@@ -3,8 +3,6 @@ import { env } from "bun";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { redis as redisShared } from "@/lib/db/redis";
-import { getSlipProvider } from "@/lib/payment";
-import { getSlipConfiguration } from "@/lib/slip-checker";
 
 const { DISCORD_BOT_TOKEN, GEMINI_TTS_API_KEY } = env as Record<string, string>;
 
@@ -13,26 +11,14 @@ const redis = redisShared!;
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const slipProvider = await getSlipProvider().catch(() => null);
-  const healthChecks = {
-    ...checks,
-    async slip() {
-      if (!slipProvider) return false;
-      const { url } = getSlipConfiguration(slipProvider);
-      // API origins may return 404/401 without a route or credentials; they are reachable.
-      return fetch(new URL(url).origin, {
-        signal: AbortSignal.timeout(5000),
-      }).then((response) => response.status < 500);
-    },
-  };
   const red = await redis
     .ping()
     .then(() => true)
     .catch(() => false);
   const res = Object.fromEntries(
     await Promise.all(
-      Object.entries(healthChecks).map(async ([k, v]) => {
-        const cacheKey = `health:${k === "slip" ? `slip:${slipProvider}` : k}`;
+      Object.entries(checks).map(async ([k, v]) => {
+        const cacheKey = "health:" + k;
         return [
           k,
           red
@@ -96,6 +82,12 @@ const checks = {
       .then(() => true)
       .catch(() => false);
   },
+  async astralPay() {
+    merchantConfig();
+    return fetch("https://pay.astrxl.dev/health", {
+      signal: AbortSignal.timeout(5000),
+    });
+  },
   async tmn() {
     return fetch("https://api.sastify.xyz/health", {
       signal: AbortSignal.timeout(5000),
@@ -110,3 +102,5 @@ const checks = {
     });
   },
 } satisfies Record<string, () => Promise<Response | boolean>>;
+
+import { merchantConfig } from "@/lib/astral-pay";

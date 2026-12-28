@@ -14,8 +14,6 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { uuidv7 } from "uuidv7";
-import type { SlipokResponse } from "@/app/(ui)/rubgram/api";
-import type { SlipCheckResult } from "@/lib/slip-checker";
 import { bytea } from "./custom";
 
 export const element = pgEnum("character_element", [
@@ -79,9 +77,7 @@ export const settings = pgTable("settings", {
   enka: boolean().notNull().default(true), // Turn this off when Enka is on maintenance
   donatePromptpay: boolean().notNull().default(true),
   donateTruemoney: boolean().notNull().default(true),
-  slipCheckProvider: text({ enum: ["slipok", "slip2go"] })
-    .notNull()
-    .default("slipok"),
+  slipCheckProvider: text().notNull().default("slipok"),
   donateGoal: numeric({ mode: "number" }),
   donateGoalStarting: timestamp(),
 });
@@ -155,6 +151,7 @@ export const endgameSubmissions = endgame.table("submissions", {
     .array()
     .notNull(),
   price: integer().notNull(), // calculated on submission
+  astralIntentId: text("astral_intent_id"),
   slip: text().references(() => endgameSlips.id), // not paid = null
   checked: boolean().notNull().default(false),
   paid: boolean()
@@ -164,6 +161,7 @@ export const endgameSubmissions = endgame.table("submissions", {
         or(
           lte(endgameSubmissions.price, sql.raw("0")),
           isNotNull(endgameSubmissions.slip),
+          isNotNull(endgameSubmissions.astralIntentId),
         )!,
     ),
   deleted: boolean().notNull().default(false),
@@ -199,7 +197,7 @@ export const endgameSlips = endgame.table("slips", {
   slip: bytea().notNull(),
   ref: text().unique().notNull(),
   amount: numeric().notNull(),
-  data: jsonb().$type<SlipokResponse | SlipCheckResult>().notNull(),
+  data: jsonb().$type<Record<string, unknown>>().notNull(),
 });
 
 export const endgameSettings = endgame.table("settings", {
@@ -293,6 +291,7 @@ export const repairTickets = repair.table(
     services: jsonb().$type<RepairServiceSnapshot[]>().notNull(),
     hours: integer().notNull(),
     price: integer().notNull(), // calculated on submission
+    astralIntentId: text("astral_intent_id"),
     slip: text().references(() => endgameSlips.id), // not paid = null
     status: text({ enum: ["pending", "done", "cancelled", "expired"] })
       .notNull()
@@ -307,6 +306,7 @@ export const repairTickets = repair.table(
           or(
             lte(repairTickets.price, sql.raw("0")),
             isNotNull(repairTickets.slip),
+            isNotNull(repairTickets.astralIntentId),
           )!,
       ),
     notes: jsonb().$type<Note[]>().notNull().default([]),
@@ -558,3 +558,33 @@ export const verification = pgTable("verification", {
 });
 
 //#endregion
+
+export const astralCheckouts = pgTable(
+  "astral_checkouts",
+  {
+    id: text().primaryKey(),
+    kind: text({ enum: ["donation", "rubgram", "repair"] }).notNull(),
+    target: text().notNull(),
+    account: integer().notNull(),
+    amount: text().notNull(),
+    state: text({
+      enum: ["creating", "open", "paid", "expired", "cancelled", "failed"],
+    }).notNull(),
+    intent: text().unique(),
+    payable: text(),
+    qr: text(),
+    expires: timestamp({ withTimezone: true }).notNull(),
+    donation: jsonb().$type<{
+      name: string;
+      message: string;
+      uid: string | null;
+      image: string | null;
+      sound: string | null;
+    }>(),
+  },
+  (table) => [
+    uniqueIndex("astral_checkout_active_target")
+      .on(table.kind, table.target)
+      .where(sql`${table.state} in ('creating', 'open')`),
+  ],
+);

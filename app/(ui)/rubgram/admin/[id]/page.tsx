@@ -119,6 +119,10 @@ export default async function AdminSubmissionView({
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+          ) : sub.astralIntentId ? (
+            <div className="rounded-md border bg-card p-3">
+              ชำระผ่าน Astral Pay
+            </div>
           ) : sub.price <= 0 ? (
             <div className="flex w-40 flex-col items-center justify-center rounded-md border bg-card">
               <BadgeDollarSign />

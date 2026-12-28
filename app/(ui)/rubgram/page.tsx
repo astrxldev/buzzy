@@ -11,7 +11,6 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
-import QRCode from "react-qr-code";
 import banner from "#/logos/rubgram.webp";
 import { Conditional } from "@/components/conditional";
 import {
@@ -44,20 +43,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { db } from "@/lib/db";
+import { db, primaryDb } from "@/lib/db";
 import { endgameSubmissions } from "@/lib/db/schema";
-import { MobileQueueActions, MobileQueueInfo } from "@/components/mobile-queue-info";
+import {
+  MobileQueueActions,
+  MobileQueueInfo,
+} from "@/components/mobile-queue-info";
 import { LiveButton } from "../artifact/live";
-import { generateQrcode } from "../donate/api";
-import { SlipUpload } from "./admin/@modal/manual/client";
 import { Watcher } from "./admin/client";
 import { getDiscordSession, getEndgameConfig, getUserSubmissions } from "./api";
 import {
   CancelButton,
   ClearCookie,
-  Countdown,
   DiscordLoginGate,
-  DownloadButton,
   PriceEstimation,
   ServiceSelector,
   SubmissionListModal,
@@ -87,7 +85,7 @@ export default async function EndgamePage({
 
   const [[q], userSubs, { count, ...config }] = await Promise.all([
     !isNew && sid?.value
-      ? db
+      ? primaryDb
           .select({
             // Using endgame.submissions.queue here because
             // ${endgameSubmissions.queue} does not work
@@ -99,6 +97,7 @@ export default async function EndgamePage({
                 and e2.queue < endgame.submissions.queue
             )
           `,
+            id: endgameSubmissions.id,
             paid: endgameSubmissions.paid,
             price: endgameSubmissions.price,
             expires: endgameSubmissions.expires,
@@ -107,7 +106,10 @@ export default async function EndgamePage({
           .where(
             and(
               or(
-                eq(endgameSubmissions.id, sid.value),
+                and(
+                  eq(endgameSubmissions.user, session?.uid ?? ""),
+                  eq(endgameSubmissions.id, sid.value),
+                ),
                 and(
                   eq(endgameSubmissions.user, session?.uid || "placeholder"),
                   gt(endgameSubmissions.expires, new Date()),
@@ -135,7 +137,8 @@ export default async function EndgamePage({
 
   const closed = !q && !!(config.locked || config.full);
 
-  const qrcode = q ? await generateQrcode(q.price) : "";
+  const checkout =
+    q && !q.paid ? await getOrderCheckout("rubgram", q.id) : null;
 
   const queueStatus = q
     ? q.paid
@@ -149,78 +152,90 @@ export default async function EndgamePage({
 
   return (
     <QueueAvailability closed={closed} full={!!config.full}>
-    <DiscordLoginGate authenticated={!!session} bypass={closed}>
-      <WelcomeScreening gate session={session} userSubs={userSubs} bypass={!!q || closed}>
-      <EndgameFormWrapper id="mainform" type={q ? "payment" : "registration"}>
-        <PublicService
-          desktopAsideOnly={!q?.paid}
-          title="รับกรรมแทนทางบ้าน"
-          description="รับเล่นคอนเทนต์เอนเกมเกนชินแทนคนดู เลือกบริการ ตรวจสอบยอด แล้วชำระเงินเพื่อยืนยันคิว"
-          logo={banner}
-          aside={
-            <>
-              <ServiceInfo title="สถานะบริการ">
-                <p className="text-lg font-semibold text-foreground">
-                  {queueStatus}
-                </p>
-                <p>
-                  ขณะนี้มี {count} คิว / {config.limit < 0 ? "ไม่จำกัด" : `${config.limit} คิว`}
-                </p>
-                {!q && <PriceEstimation />}
-              </ServiceInfo>
-              <ServiceInfo title="ก่อนใช้บริการ">
-                <p>ตรวจสอบราคาและกฎก่อนยืนยัน เมื่อถึงคิวจะเรียกผ่าน Discord</p>
-                <RulesDialog>
-                  <Button variant="outline" type="button">
-                    <BookAlert /> อ่านกฎทั้งหมด
-                  </Button>
-                </RulesDialog>
-                <Button variant="outline" asChild>
-                  <Link href="/donate">
-                    <CircleDollarSign /> โดเนทลัดคิว
-                  </Link>
-                </Button>
-              </ServiceInfo>
-            </>
-          }
+      <DiscordLoginGate authenticated={!!session} bypass={closed}>
+        <WelcomeScreening
+          gate
+          session={session}
+          userSubs={userSubs}
+          bypass={!!q || closed}
         >
-          <div className="flex min-w-0 flex-col gap-6 w-full">
-            {q ? (
-              !q.paid ? (
-                ""
-              ) : (
-                <div
-                  aria-live="polite"
-                  className="flex flex-col items-start gap-4 border-b pb-6"
-                >
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-3xl font-bold">คิวของคุณคือหมายเลข</span>
-                    <span className="text-5xl font-bold">{q.queue}</span>
-                    <Conditional c={canExpire}>
-                      <span className="flex items-center gap-1 text-muted-foreground">
-                        <SimpleTooltip text="มีบางคิวก่อนหน้าของคุณยังไม่ได้ชำระเงิน">
-                          <AlertCircle size={16} />
-                        </SimpleTooltip>
-                        เลขคิวของคุณอาจมีการเปลื่ยนแปลง
-                      </span>
-                    </Conditional>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <SubmissionListModal subs={userSubs}>
-                      <Button variant="outline" size="sm">
-                        <List /> รายการคิว
+          <EndgameFormWrapper id="mainform">
+            <PublicService
+              desktopAsideOnly={!q?.paid}
+              title="รับกรรมแทนทางบ้าน"
+              description="รับเล่นคอนเทนต์เอนเกมเกนชินแทนคนดู เลือกบริการ ตรวจสอบยอด แล้วชำระเงินเพื่อยืนยันคิว"
+              logo={banner}
+              aside={
+                <>
+                  <ServiceInfo title="สถานะบริการ">
+                    <p className="text-lg font-semibold text-foreground">
+                      {queueStatus}
+                    </p>
+                    <p>
+                      ขณะนี้มี {count} คิว /{" "}
+                      {config.limit < 0 ? "ไม่จำกัด" : `${config.limit} คิว`}
+                    </p>
+                    {!q && <PriceEstimation />}
+                  </ServiceInfo>
+                  <ServiceInfo title="ก่อนใช้บริการ">
+                    <p>ตรวจสอบราคาและกฎก่อนยืนยัน เมื่อถึงคิวจะเรียกผ่าน Discord</p>
+                    <RulesDialog>
+                      <Button variant="outline" type="button">
+                        <BookAlert /> อ่านกฎทั้งหมด
                       </Button>
-                    </SubmissionListModal>
-                    <SubmitAnotherButton />
-                  </div>
+                    </RulesDialog>
+                    <Button variant="outline" asChild>
+                      <Link href="/donate">
+                        <CircleDollarSign /> โดเนทลัดคิว
+                      </Link>
+                    </Button>
+                  </ServiceInfo>
+                </>
+              }
+            >
+              <div className="flex min-w-0 flex-col gap-6 w-full">
+                {q ? (
+                  !q.paid ? (
+                    ""
+                  ) : (
+                    <div
+                      aria-live="polite"
+                      className="flex flex-col items-start gap-4 border-b pb-6"
+                    >
+                      <div className="flex flex-col items-center gap-1">
+                        <span className="text-3xl font-bold">
+                          คิวของคุณคือหมายเลข
+                        </span>
+                        <span className="text-5xl font-bold">{q.queue}</span>
+                        <Conditional c={canExpire}>
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <SimpleTooltip text="มีบางคิวก่อนหน้าของคุณยังไม่ได้ชำระเงิน">
+                              <AlertCircle size={16} />
+                            </SimpleTooltip>
+                            เลขคิวของคุณอาจมีการเปลื่ยนแปลง
+                          </span>
+                        </Conditional>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <SubmissionListModal subs={userSubs}>
+                          <Button variant="outline" size="sm">
+                            <List /> รายการคิว
+                          </Button>
+                        </SubmissionListModal>
+                        <SubmitAnotherButton />
+                      </div>
+                    </div>
+                  )
+                ) : null}
+                <div className="flex flex-col gap-2">
+                  <h2 className="text-lg font-semibold">
+                    {q
+                      ? q.paid
+                        ? "คิวของคุณ"
+                        : "ชำระเงินและยืนยันคิว"
+                      : "เลือกบริการ"}
+                  </h2>
                 </div>
-              )
-            ) : null}
-            <div className="flex flex-col gap-2">
-              <h2 className="text-lg font-semibold">
-                {q ? (q.paid ? "คิวของคุณ" : "ชำระเงินและยืนยันคิว") : "เลือกบริการ"}
-              </h2>
-            </div>
                 <fieldset
                   disabled={!!q?.paid || (!q && (config.locked || config.full))}
                   inert={!!q?.paid || (!q && (config.locked || config.full))}
@@ -228,39 +243,13 @@ export default async function EndgamePage({
                 >
                   <div className="min-w-0">
                     {q ? (
-                      <>
-                        <div className="flex flex-col items-center gap-2">
-                          <div className="flex w-full flex-col gap-4 sm:flex-row">
-                            <div className="shrink-0 rounded bg-white p-1">
-                              <QRCode value={qrcode} size={128 - 8} />
-                            </div>
-                            <div className="relative flex min-w-0 flex-col">
-                              <span className="text-lg font-bold">
-                                ยอดชำระ {q.price} บาท{" "}
-                                {q.expires && (
-                                  <Kbd suppressHydrationWarning>
-                                    <Countdown time={q.expires} refreshWhenOver />
-                                  </Kbd>
-                                )}
-                              </span>
-                              <span className="text-sm text-muted-foreground">
-                                ผู้รับ: นาย พัชรพล พลพันธุ์
-                              </span>
-                              <span className="text-sm text-muted-foreground">
-                                บัญชี: xxx-x-x8666-x
-                              </span>
-                              <span className="text-sm text-muted-foreground">
-                                เลขที่อ้างอิง: 004999056945438
-                              </span>
-                              <DownloadButton />
-                            </div>
-                          </div>
-                          <div className="flex flex-col w-full">
-                            <SlipUpload />
-                          </div>
-                        </div>
-                        <input hidden name="sid" readOnly value={sid?.value} />
-                      </>
+                      !q.paid && (
+                        <AstralPayment
+                          initial={checkout}
+                          price={q.price}
+                          start={startRubgramPayment.bind(null, q.id)}
+                        />
+                      )
                     ) : (
                       <>
                         <div className="flex flex-col gap-3">
@@ -276,7 +265,7 @@ export default async function EndgamePage({
                               required
                             />
                           </div>
-  
+
                           <div className="grid gap-2">
                             <Label htmlFor="server">เซิร์ฟเวอร์*</Label>
                             <Select name="server">
@@ -294,7 +283,7 @@ export default async function EndgamePage({
                               </SelectContent>
                             </Select>
                           </div>
-  
+
                           <ServiceSelector {...{ count, ...config }} />
                         </div>
                         <input
@@ -306,7 +295,11 @@ export default async function EndgamePage({
                       </>
                     )}
                   </div>
-                  {!q && <div className="text-right lg:hidden"><PriceEstimation /></div>}
+                  {!q && (
+                    <div className="text-right lg:hidden">
+                      <PriceEstimation />
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-3 border-t pt-6 justify-between">
                     <div className="flex flex-wrap items-center gap-2">
                       {q && (
@@ -325,7 +318,7 @@ export default async function EndgamePage({
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
-                              <CancelButton sid={sid?.value ?? ""} />
+                              <CancelButton sid={q.id} />
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
@@ -345,33 +338,41 @@ export default async function EndgamePage({
                           status={queueStatus}
                         />
                       )}
-                      <Kbd className={q?.paid ? undefined : "hidden lg:inline-flex"}>
+                      <Kbd
+                        className={
+                          q?.paid ? undefined : "hidden lg:inline-flex"
+                        }
+                      >
                         {count} / {config.limit < 0 ? "∞" : config.limit} คิว
                       </Kbd>
-                      <SimpleTooltip text="ถัดไป">
-                        <QueueSubmitButton disabled={!!q?.paid || closed}>
-                          <SendHorizonal /> {q ? "ยืนยันการชำระเงิน" : "ดำเนินการต่อ"}
+                      {!q && (
+                        <QueueSubmitButton disabled={closed}>
+                          <SendHorizonal /> ดำเนินการต่อ
                         </QueueSubmitButton>
-                      </SimpleTooltip>
+                      )}
                     </div>
                   </div>
                 </fieldset>
-          </div>
-          <span className="m-1 rounded-sm border p-1 text-xs">
-            หากติดปัญหา โปรดแจ้งผ่านทาง
-            <a
-              href="https://discord.gg/HQwDXNhxuK"
-              className="text-green-200 underline"
-            >
-              ช่องดิสคอร์ด
-            </a>
-          </span>
-          {sid && !q && !isNew && <ClearCookie />}
-          <Watcher />
-        </PublicService>
-      </EndgameFormWrapper>
-      </WelcomeScreening>
-    </DiscordLoginGate>
+              </div>
+              <span className="m-1 rounded-sm border p-1 text-xs">
+                หากติดปัญหา โปรดแจ้งผ่านทาง
+                <a
+                  href="https://discord.gg/HQwDXNhxuK"
+                  className="text-green-200 underline"
+                >
+                  ช่องดิสคอร์ด
+                </a>
+              </span>
+              {sid && !q && !isNew && <ClearCookie />}
+              <Watcher />
+            </PublicService>
+          </EndgameFormWrapper>
+        </WelcomeScreening>
+      </DiscordLoginGate>
     </QueueAvailability>
   );
 }
+
+import { AstralPayment } from "@/components/astral-payment";
+import { getOrderCheckout } from "@/lib/astral-checkout";
+import { startRubgramPayment } from "./api";

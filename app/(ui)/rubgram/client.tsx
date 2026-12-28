@@ -6,15 +6,13 @@ import {
   Check,
   Circle,
   Clock,
-  Download,
   List,
   LogIn,
   Plus,
-  ScrollText,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ServiceGate } from "@/components/service-gate";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +36,6 @@ import {
 } from "@/components/ui/multi-select";
 import { Spinner } from "@/components/ui/spinner";
 import { shared } from "@/lib/comms";
-import { cn } from "@/lib/utils";
 import {
   calcPrice,
   cancel,
@@ -269,59 +266,6 @@ export function PriceEstimation() {
   return <Kbd>{label}</Kbd>;
 }
 
-export function SlipUpload() {
-  const ref = useRef<HTMLInputElement>(null);
-  const [isSelected, setIsSelected] = useState(false);
-
-  return (
-    <>
-      <Button
-        className={cn("w-full", isSelected && "bg-emerald-600!")}
-        size="sm"
-        type="button"
-        onClick={() => ref.current?.click()}
-        variant="destructive"
-      >
-        {isSelected ? <Check /> : <ScrollText />} อัพโหลดสลิป
-      </Button>
-      <input
-        ref={ref}
-        type="file"
-        name="slip"
-        accept="image/*"
-        required
-        hidden
-        onChange={() => setIsSelected(!!ref.current?.files?.length)}
-      />
-    </>
-  );
-}
-
-export function DownloadButton() {
-  return (
-    <Button
-      className="w-full"
-      size="sm"
-      type="button"
-      onClick={() => {
-        fetch("/assets/promptpay_full.jpg")
-          .then((res) => res.blob())
-          .then((blob) => {
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "qrcode.jpg";
-            a.click();
-            URL.revokeObjectURL(url);
-          });
-      }}
-      variant="ghost"
-    >
-      <Download /> ดาวน์โหลด QR Code
-    </Button>
-  );
-}
-
 export function Countdown({
   time,
   render = String,
@@ -366,7 +310,12 @@ export function CancelButton({ sid }: { sid: string }) {
       onClick={() => {
         setLoading(true);
         posthog.capture("rubgram_cancelled", { sid });
-        cancel(sid).then(() => toast.success("คิวยกเลิกแล้ว"));
+        cancel(sid)
+          .then((ok) => {
+            if (ok) toast.success("คิวยกเลิกแล้ว");
+            else toast.error("ไม่สามารถยกเลิกคิวได้ กรุณาตรวจสอบสถานะการชำระเงิน");
+          })
+          .finally(() => setLoading(false));
         setServices([]);
       }}
       disabled={loading}

@@ -1,8 +1,7 @@
 "use client";
 
-import { Check, ScrollText, SendHorizonal } from "lucide-react";
-import { useActionState, useRef, useState } from "react";
-import QRCode from "react-qr-code";
+import { SendHorizonal } from "lucide-react";
+import { useActionState, useState } from "react";
 import { QueueServerSelect } from "@/components/queue-server-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,9 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
-import { Countdown } from "../rubgram/client";
-import { submitRepair, submitRepairPayment } from "./actions";
+import { submitRepair } from "./actions";
 import {
   calcRepairPrice,
   MAX_PROBLEM_LENGTH,
@@ -163,70 +160,5 @@ export function RepairForm({
         </div>
       </form>
     </>
-  );
-}
-
-export function RepairPayment({
-  price,
-  expires,
-  qrcode,
-}: {
-  price: number;
-  expires: Date | null;
-  qrcode: string;
-}) {
-  const [error, submit, pending] = useActionState(submitRepairPayment, "");
-  const ref = useRef<HTMLInputElement>(null);
-  const [picked, setPicked] = useState(false);
-  return (
-    <form action={submit} className="grid max-w-md gap-3">
-      <div className="flex w-full flex-col gap-4 sm:flex-row">
-        <div className="shrink-0 rounded bg-white p-1">
-          <QRCode value={qrcode} size={120} />
-        </div>
-        <div className="flex min-w-0 flex-col">
-          <span className="text-lg font-bold">
-            ยอดชำระ {price} บาท{" "}
-            {expires && (
-              <Kbd suppressHydrationWarning>
-                <Countdown time={expires} refreshWhenOver />
-              </Kbd>
-            )}
-          </span>
-          <span className="text-sm text-muted-foreground">
-            ผู้รับ: นาย พัชรพล พลพันธุ์
-          </span>
-          <span className="text-sm text-muted-foreground">
-            บัญชี: xxx-x-x8666-x
-          </span>
-        </div>
-      </div>
-      <Button
-        type="button"
-        size="sm"
-        variant="destructive"
-        className={cn(picked && "bg-emerald-600!")}
-        onClick={() => ref.current?.click()}
-      >
-        {picked ? <Check /> : <ScrollText />} อัพโหลดสลิป
-      </Button>
-      <input
-        ref={ref}
-        type="file"
-        name="slip"
-        accept="image/*"
-        required
-        hidden
-        onChange={() => setPicked(!!ref.current?.files?.length)}
-      />
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <Button type="submit" disabled={!picked || pending}>
-        {pending ? <Spinner /> : <SendHorizonal />} ยืนยันการชำระเงิน
-      </Button>
-    </form>
   );
 }

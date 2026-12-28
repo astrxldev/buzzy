@@ -30,7 +30,7 @@ jobs:
       - name: Generate .env from K8s secret
         run: |
           kubectl get secret buzz-env -n buzz \
-            -o go-template='{{range $k,$v := .data}}{{$k}}={{$v|base64decode}}{{"\n"}}{{end}}' > .env
+            -o go-template='{{range $k,$v := .data}}{{if and (ne $k "ASTRAL_PAY_API_KEY") (ne $k "ASTRAL_PAY_CALLBACK_KEY")}}{{$k}}={{$v|base64decode}}{{"\n"}}{{end}}{{end}}' > .env
           ls -l .env
 
       - run: |
@@ -65,7 +65,7 @@ jobs:
       - name: Generate .env from K8s secret
         run: |
           kubectl get secret buzz-env -n buzz \
-            -o go-template='{{range $k,$v := .data}}{{$k}}={{$v|base64decode}}{{"\n"}}{{end}}' > .env
+            -o go-template='{{range $k,$v := .data}}{{if and (ne $k "ASTRAL_PAY_API_KEY") (ne $k "ASTRAL_PAY_CALLBACK_KEY")}}{{$k}}={{$v|base64decode}}{{"\n"}}{{end}}{{end}}' > .env
           ls -l .env
 
       - run: |

@@ -5,11 +5,7 @@ import type { FormSubmitResult } from "@/components/form-submit";
 let authorized = true;
 const writes: unknown[] = [];
 const publish = mock(() => Promise.resolve(1));
-const checkSlip = mock(async () => ({
-  success: false,
-  code: "REJECTED",
-  message: "Invalid slip",
-}));
+const startCheckout = mock(async () => ({ state: "open", amount: "10.03" }));
 const transaction = mock(async (fn: (tx: unknown) => Promise<unknown>) =>
   fn({
     insert: () => ({
@@ -29,28 +25,28 @@ mock.module("@/lib/db/redis", () => ({ redis: null }));
 mock.module("@/lib/db/sse-endpoints", () => ({
   sse: { donate: { pub: publish } },
 }));
-mock.module("@/lib/payment", () => ({ checkSlip }));
+mock.module("@/lib/astral-checkout", () => ({ startCheckout }));
 mock.module("@/lib/posthog-server", () => ({
   getPostHogClient: () => ({ capture: () => {} }),
 }));
+mock.module("next/headers", () => ({
+  cookies: async () => ({ set: () => {} }),
+}));
+mock.module("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw Error(url);
+  },
+}));
+mock.module("@/lib/astral-pay", () => ({ donationToken: () => "test" }));
 mock.module("next/cache", () => ({ revalidatePath: () => {} }));
 mock.module("@/lib/api", () => ({
-  getArtifactConfig: async () => ({ locked: false }),
+  getArtifactConfig: async () => ({ locked: false, donatePromptpay: true }),
 }));
 mock.module("#/assets/tmn.webp", () => ({ default: "tmn.webp" }));
 mock.module("@/components/cropper", () => ({ default: () => null }));
 mock.module("@/app/(ui)/rubgram/admin/@modal/manual/client", () => ({
-  SlipUpload: () => null,
+  CurrencyInput: () => null,
 }));
-mock.module("@/app/(ui)/rubgram/client", () => ({
-  DownloadButton: () => null,
-}));
-mock.module("@/app/(ui)/donate/ppqr", () => ({ DynamicPPQR: () => null }));
-mock.module("@/app/(ui)/donate/sound-upload", () => ({
-  DonationAmountInput: () => null,
-  DonationSoundField: () => null,
-}));
-
 const { default: DonationForm } = await import("@/app/(ui)/donate/form");
 
 async function action(manual = false) {
@@ -71,7 +67,7 @@ beforeEach(() => {
   writes.length = 0;
   publish.mockClear();
   transaction.mockClear();
-  checkSlip.mockClear();
+  startCheckout.mockClear();
 });
 
 for (const types of [
@@ -87,7 +83,7 @@ for (const types of [
       "type",
     );
     expect(transaction).not.toHaveBeenCalled();
-    expect(checkSlip).not.toHaveBeenCalled();
+    expect(startCheckout).not.toHaveBeenCalled();
     expect(publish).not.toHaveBeenCalled();
     expect(writes).toHaveLength(0);
   });
@@ -114,19 +110,19 @@ test("authorized manual action still saves and publishes without payment verific
     close: true,
   });
   expect(writes).toHaveLength(1);
-  expect(checkSlip).not.toHaveBeenCalled();
+  expect(startCheckout).not.toHaveBeenCalled();
   expect(publish).toHaveBeenCalledWith(
     "ping",
     expect.objectContaining({ amount: 10 }),
   );
 });
 
-test("ordinary public PromptPay submission still checks the slip", async () => {
+test("ordinary public PromptPay submission starts checkout without credit", async () => {
   const submit = await action();
   const data = request(["pp"]);
   data.set("slip", new File(["test"], "slip.png", { type: "image/png" }));
-  await expect(submit(data)).resolves.toHaveProperty("error.where", "slip");
-  expect(checkSlip).toHaveBeenCalledTimes(1);
+  await expect(submit(data)).rejects.toThrow("/donate/pay/");
+  expect(startCheckout).toHaveBeenCalledTimes(1);
   expect(writes).toHaveLength(0);
   expect(publish).not.toHaveBeenCalled();
 });

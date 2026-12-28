@@ -4,18 +4,21 @@ import { and, count, eq, inArray, lt, not, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actionLog } from "@/lib/api";
+import {
+  cancelOrderCheckout,
+  noActiveCheckout,
+  startCheckout,
+} from "@/lib/astral-checkout";
 import { adminCheck } from "@/lib/auth";
 import { primaryDb } from "@/lib/db";
 import {
   endgameServer,
-  endgameSlips,
   type Note,
   repairServices,
   repairSettings,
   repairTickets,
 } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
-import { checkSlip } from "@/lib/payment";
 import { getDiscordSession } from "../rubgram/api";
 import {
   calcRepairPrice,
@@ -25,8 +28,6 @@ import {
   readHours,
   readServiceId,
 } from "./pricing";
-
-const MAX_SLIP_BYTES = 10 * 1024 * 1024;
 
 function refresh() {
   revalidatePath("/repair");
@@ -44,6 +45,7 @@ export async function expireRepairTickets() {
         eq(repairTickets.status, "pending"),
         not(repairTickets.paid),
         lt(repairTickets.expires, new Date()),
+        noActiveCheckout("repair", repairTickets.id),
       ),
     );
 }
@@ -162,69 +164,34 @@ export async function submitRepair(_: string, data: FormData) {
   redirect("/repair");
 }
 
-export async function submitRepairPayment(_: string, data: FormData) {
+export async function startRepairPayment(id: string) {
   const session = await getDiscordSession();
-  if (!session) return "กรุณาเข้าสู่ระบบ Discord";
-  const slip = data.get("slip");
-  if (!(slip instanceof File) || !slip.size) return "กรุณาอัพโหลดสลิป";
-  if (!slip.type.startsWith("image/") || slip.size > MAX_SLIP_BYTES)
-    return "ไฟล์สลิปต้องเป็นรูปภาพขนาดไม่เกิน 10MB";
-
-  await expireRepairTickets();
-  const [ticket] = await primaryDb
+  if (!session) return null;
+  const [order] = await primaryDb
     .select()
     .from(repairTickets)
-    .where(
-      and(
-        eq(repairTickets.user, session.uid),
-        eq(repairTickets.status, "pending"),
-      ),
-    );
-  if (!ticket) return "คิวหมดเวลาหรือถูกยกเลิกแล้ว กรุณาลงคิวใหม่";
-  if (ticket.paid) return "คิวนี้ชำระเงินแล้ว";
-
-  const buffer = Buffer.from(await slip.arrayBuffer());
-  const processed = await checkSlip(buffer, slip.type, ticket.price);
-  if (!processed.success) return `${processed.code}: ${processed.message}`;
-
-  const error = await primaryDb
-    .transaction(async (tx) => {
-      const [saved] = await tx
-        .insert(endgameSlips)
-        .values({
-          slip: buffer,
-          ref: processed.data.transRef,
-          amount: processed.data.amount?.toString(),
-          data: processed,
-        })
-        .onConflictDoNothing()
-        .returning({ id: endgameSlips.id });
-      if (!saved) return "สลิปนี้ถูกใช้ไปแล้ว";
-      const [paid] = await tx
-        .update(repairTickets)
-        .set({ slip: saved.id })
-        .where(
-          and(
-            eq(repairTickets.id, ticket.id),
-            eq(repairTickets.status, "pending"),
-          ),
-        )
-        .returning({ id: repairTickets.id });
-      if (!paid) throw new Error("ticket-gone");
-    })
-    .catch((e) => {
-      if (e instanceof Error && e.message === "ticket-gone")
-        return "คิวหมดเวลาหรือถูกยกเลิกแล้ว กรุณาลงคิวใหม่";
-      throw e;
-    });
-  if (error) return error;
-  refresh();
-  redirect("/repair");
+    .where(and(eq(repairTickets.id, id), eq(repairTickets.user, session.uid)));
+  if (!order?.expires || order.paid) return null;
+  return startCheckout({
+    id: crypto.randomUUID(),
+    kind: "repair",
+    target: id,
+    owner: session.uid,
+    amount: order.price,
+    deadline: order.expires,
+  });
 }
 
 export async function cancelOwnRepair(id: string) {
   const session = await getDiscordSession();
   if (!session) throw new Error("Unauthorized");
+  const [ticket] = await primaryDb
+    .select()
+    .from(repairTickets)
+    .where(and(eq(repairTickets.id, id), eq(repairTickets.user, session.uid)));
+  if (!ticket) throw new Error("Unauthorized");
+  if (!(await cancelOrderCheckout("repair", id)))
+    throw new Error("Payment pending");
   await primaryDb
     .update(repairTickets)
     .set({ status: "cancelled" })
@@ -233,6 +200,8 @@ export async function cancelOwnRepair(id: string) {
         eq(repairTickets.id, id),
         eq(repairTickets.user, session.uid),
         eq(repairTickets.status, "pending"),
+        not(repairTickets.paid),
+        noActiveCheckout("repair", repairTickets.id),
       ),
     );
   refresh();
@@ -300,7 +269,12 @@ export async function cancelRepairQueue() {
   await primaryDb
     .update(repairTickets)
     .set({ status: "cancelled" })
-    .where(eq(repairTickets.status, "pending"));
+    .where(
+      and(
+        eq(repairTickets.status, "pending"),
+        noActiveCheckout("repair", repairTickets.id),
+      ),
+    );
   refresh();
   await actionLog("Cancelled all pending repair tickets");
 }
@@ -311,7 +285,12 @@ export async function bulkCancelRepair(ids: string[]) {
   await primaryDb
     .update(repairTickets)
     .set({ status: "cancelled" })
-    .where(inArray(repairTickets.id, ids));
+    .where(
+      and(
+        inArray(repairTickets.id, ids),
+        noActiveCheckout("repair", repairTickets.id),
+      ),
+    );
   refresh();
   await actionLog(`Cancelled ${ids.length} repair tickets`);
 }
@@ -327,6 +306,7 @@ export async function toggleRepairDone(id: string) {
       and(
         eq(repairTickets.id, id),
         inArray(repairTickets.status, ["pending", "done"]),
+        noActiveCheckout("repair", repairTickets.id),
       ),
     );
   refresh();

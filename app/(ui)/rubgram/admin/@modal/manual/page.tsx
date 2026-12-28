@@ -16,7 +16,6 @@ import {
   endgameSubmissions,
   endgameTypes,
 } from "@/lib/db/schema";
-import type { SlipokResponse } from "../../../api";
 import { CurrencyInput, ServiceSelect, SlipUpload, UserSelect } from "./client";
 
 const Schema = z.object({
@@ -55,7 +54,7 @@ export default async function RgManualCreateModal() {
         slip: Buffer.from(await data.slip.arrayBuffer()),
         amount: data.price,
         ref: `MANUAL-${Bun.randomUUIDv7()}`,
-        data: {} as SlipokResponse,
+        data: {},
       })
       .returning({ id: endgameSlips.id });
 

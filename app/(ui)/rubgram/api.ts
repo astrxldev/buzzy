@@ -15,8 +15,13 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { actionLog } from "@/lib/api";
+import {
+  cancelOrderCheckout,
+  noActiveCheckout,
+  startCheckout,
+} from "@/lib/astral-checkout";
 import { adminCheck } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, primaryDb } from "@/lib/db";
 import {
   endgameDiscord,
   endgameExpired,
@@ -28,7 +33,6 @@ import {
   settings,
 } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
-import { checkSlip } from "@/lib/payment";
 import { getPostHogClient } from "@/lib/posthog-server";
 
 const { DISCORD_WEBHOOK_URL, DISCORD_CLIENT_ID, BASE_URL } =
@@ -233,7 +237,7 @@ export async function submitEndgame(formData: FormData) {
   const name = formData.get("name") as string;
   const server = formData.get("server") as "as" | "eu" | "us" | "tw";
   const service = formData.getAll("service") as string[];
-  const user = formData.get("user") as string;
+  const user = (await getDiscordSession())?.uid;
   if (!name || !server || !service.length || !user)
     return "กรุณากรอกข้อมูลให้ครบถ้วน";
 
@@ -283,84 +287,29 @@ export async function submitEndgame(formData: FormData) {
   return selectSubmission(queue);
 }
 
-export async function submitEndgamePayment(formData: FormData) {
-  const sid = formData.get("sid") as string;
-  const slip = formData.get("slip") as File;
-  if (!sid || !slip) return "กรุณาอัพโหลดสลิปให้ครบถ้วน";
-
-  const arrayBuffer = await slip.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  const queue = await db.transaction(async (tx) => {
-    const [s] = await tx
-      .select()
-      .from(endgameSubmissions)
-      .where(
-        and(eq(endgameSubmissions.id, sid), not(endgameSubmissions.deleted)),
-      )
-      .limit(1);
-    const [a] = await tx
-      .select()
-      .from(endgameExpired)
-      .where(eq(endgameExpired.id, sid))
-      .limit(1);
-    if (!s) {
-      if (a)
-        await tx.insert(endgameSubmissions).values({
-          ...a,
-          price: await calcPrice(a.service),
-        });
-      else return "คุณยังไม่ได้ลงทะเบียน";
-    }
-
-    // const processed = {
-    //   success: true,
-    //   data: { transRef: "test-abc", amount: 12345 },
-    // } as const;
-    const processed = await checkSlip(buffer, slip.type, (s || a).price);
-
-    if (!processed.success) return `${processed.code}: ${processed.message}`;
-
-    const [{ id: slipId }] = await tx
-      .insert(endgameSlips)
-      .values({
-        slip: buffer,
-        ref: processed.data.transRef,
-        amount: processed.data.amount?.toString(),
-        data: processed,
-      })
-      .returning({ id: endgameSlips.id })
-      .catch((e) => {
-        console.log(e);
-        return [{ id: "conflict" }];
-      });
-
-    if (slipId === "conflict") return "สลิปนี้ถูกใช้ไปแล้ว";
-
-    return await tx
-      .update(endgameSubmissions)
-      .set({
-        slip: slipId,
-      })
-      .returning({ queue: endgameSubmissions.queue, id: endgameSubmissions.id })
-      .where(eq(endgameSubmissions.id, sid));
+export async function startRubgramPayment(id: string) {
+  const session = await getDiscordSession();
+  if (!session) return null;
+  const [order] = await primaryDb
+    .select()
+    .from(endgameSubmissions)
+    .where(
+      and(
+        eq(endgameSubmissions.id, id),
+        eq(endgameSubmissions.user, session.uid),
+      ),
+    );
+  if (!order?.expires || order.paid) return null;
+  return startCheckout({
+    id: crypto.randomUUID(),
+    kind: "rubgram",
+    target: id,
+    owner: session.uid,
+    amount: order.price,
+    deadline: order.expires,
   });
-  revalidatePath("/rubgram/admin");
-  if (Array.isArray(queue)) {
-    sse.rubgram.pub("update", { type: "paid", sub: queue[0].id });
-    getPostHogClient().capture({
-      distinctId: sid,
-      event: "rubgram_payment_completed",
-      properties: {
-        submission_id: queue[0].id,
-        queue_position: queue[0].queue,
-      },
-    });
-  }
-  return Array.isArray(queue) ? queue[0] : queue;
 }
 
-// discord auth
 export async function getDiscordSession() {
   const c = await cookies();
   const token = c.get("discord");
@@ -372,7 +321,9 @@ export async function getDiscordSession() {
     .then((v) => v[0]);
 }
 
-async function startDiscordLogin(destination: "/rubgram" | "/gacha" | "/repair") {
+async function startDiscordLogin(
+  destination: "/rubgram" | "/gacha" | "/repair",
+) {
   const state = crypto.randomUUID();
   const cookieStore = await cookies();
   cookieStore.set("discord-oauth", `${state}:${destination}`, {
@@ -385,7 +336,8 @@ async function startDiscordLogin(destination: "/rubgram" | "/gacha" | "/repair")
   const params = new URLSearchParams({
     client_id: DISCORD_CLIENT_ID,
     response_type: "code",
-    redirect_uri: process.env.DISCORD_REDIRECT_URI || `${BASE_URL}/rubgram/callback`,
+    redirect_uri:
+      process.env.DISCORD_REDIRECT_URI || `${BASE_URL}/rubgram/callback`,
     scope: "identify guilds.join guilds",
     state,
   });
@@ -419,6 +371,7 @@ export async function removeExpiredSubmissions() {
   const expiredCond = and(
     not(endgameSubmissions.paid),
     lt(endgameSubmissions.expires, new Date()),
+    noActiveCheckout("rubgram", endgameSubmissions.id),
   );
   const toRemove = await db
     .select({ count: sql<number>`COUNT(*)` })
@@ -468,14 +421,34 @@ export async function removeExpiredSubmissions() {
 }
 
 export async function cancel(sid: string) {
-  await db
+  const session = await getDiscordSession();
+  if (!session) return false;
+  const [order] = await primaryDb
+    .select({ id: endgameSubmissions.id })
+    .from(endgameSubmissions)
+    .where(
+      and(
+        eq(endgameSubmissions.id, sid),
+        eq(endgameSubmissions.user, session.uid),
+      ),
+    );
+  if (!order || !(await cancelOrderCheckout("rubgram", sid))) return false;
+  const [cancelled] = await primaryDb
     .update(endgameSubmissions)
     .set({ deleted: true })
-    .where(eq(endgameSubmissions.id, sid));
-
-  sse.rubgram.pub("update", { type: "cancel" });
-
+    .where(
+      and(
+        eq(endgameSubmissions.id, sid),
+        eq(endgameSubmissions.user, session.uid),
+        not(endgameSubmissions.paid),
+        noActiveCheckout("rubgram", endgameSubmissions.id),
+      ),
+    )
+    .returning({ id: endgameSubmissions.id });
+  if (!cancelled) return false;
+  void sse.rubgram.pub("update", { type: "cancel" });
   revalidatePath("/rubgram");
+  return true;
 }
 
 export async function bulkDelete(ids: string[]) {
@@ -483,7 +456,12 @@ export async function bulkDelete(ids: string[]) {
   await db
     .update(endgameSubmissions)
     .set({ deleted: true })
-    .where(inArray(endgameSubmissions.id, ids));
+    .where(
+      and(
+        inArray(endgameSubmissions.id, ids),
+        noActiveCheckout("rubgram", endgameSubmissions.id),
+      ),
+    );
 
   revalidatePath("/rubgram/admin");
 
@@ -562,14 +540,21 @@ export async function debugUploadSlip(sid: string, image: File) {
     const [{ price }] = await tx
       .select({ price: endgameSubmissions.price })
       .from(endgameSubmissions)
-      .where(eq(endgameSubmissions.id, sid));
+      .where(
+        and(
+          eq(endgameSubmissions.id, sid),
+          not(endgameSubmissions.paid),
+          noActiveCheckout("rubgram", endgameSubmissions.id),
+        ),
+      )
+      .for("update");
     const [{ id }] = await tx
       .insert(endgameSlips)
       .values({
         slip: buffer,
         ref: `MANUAL-${Bun.randomUUIDv7()}`,
         amount: price.toString(),
-        data: {} as SlipokResponse,
+        data: {},
       })
       .returning({ id: endgameSlips.id });
     await tx
@@ -582,57 +567,3 @@ export async function debugUploadSlip(sid: string, image: File) {
 
   revalidatePath("/rubgram/admin");
 }
-
-export type SlipokResponse =
-  | {
-      success: true;
-      data: {
-        success: true;
-        message: string;
-        rqUID: string;
-        language: string;
-        transRef: string;
-        sendingBank: string;
-        receivingBank: string;
-        transDate: string;
-        transTime: string;
-        sender: {
-          displayName: string;
-          name: string;
-          proxy: {
-            type: null;
-            value: null;
-          };
-          account: {
-            type: string;
-            value: string;
-          };
-        };
-        receiver: {
-          displayName: string;
-          name: string;
-          proxy: {
-            type: string;
-            value: string;
-          };
-          account: {
-            type: string;
-            value: string;
-          };
-        };
-        amount: number;
-        paidLocalAmount: number;
-        paidLocalCurrency: string;
-        countryCode: string;
-        transFeeAmount: number;
-        ref1: string;
-        ref2: string;
-        ref3: string;
-        toMerchantId: string;
-      };
-    }
-  | {
-      success: false;
-      code: number;
-      message: string;
-    };

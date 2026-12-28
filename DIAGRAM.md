@@ -107,7 +107,7 @@ graph TB
     AmberAPI["Project Amber<br/>gi.yatta.moe"]:::external
     EnkaAPI["Enka Network<br/>enka.network"]:::external
     AstralAPI["Astral API<br/>Card Rendering"]:::external
-    SlipOKAPI["SlipOK<br/>PromptPay Verification"]:::external
+    AstralPayAPI["AstralPay<br/>Payment intents and callbacks"]:::external
     SastifyAPI["Sastify<br/>TrueMoney Redemption"]:::external
     GeminiAPI["Google Gemini TTS<br/>gemini-2.5-flash-preview-tts"]:::external
     DiscordAPI["Discord API<br/>OAuth2 · Bot · Webhooks"]:::external
@@ -122,7 +122,7 @@ graph TB
   end
 
   subgraph Payments["Payment Processing"]
-    SlipOKFlow["PromptPay (SlipOK)<br/>Slip image → verify → dedup by transRef<br/>Used: Rubgram + Donation"]:::payment
+    AstralPayFlow["PromptPay (AstralPay)<br/>QR → signed callback → dedup by intent<br/>Used: Rubgram + Donation + Repair"]:::payment
     TMNFlow["TrueMoney (Sastify)<br/>Voucher link → redeem API<br/>Used: Donation only"]:::payment
   end
 
@@ -149,9 +149,9 @@ graph TB
   AppService --- PG & Redis
   BackendService --- PG & Redis
 
-  Donate --- SlipOKFlow & TMNFlow
-  Rubgram --- SlipOKFlow
-  SlipOKFlow --- SlipOKAPI
+  Donate --- AstralPayFlow & TMNFlow
+  Rubgram --- AstralPayFlow
+  AstralPayFlow --- AstralPayAPI
   TMNFlow --- SastifyAPI
 
   RedisPubSub --- SSEArtifact & SSERubgram & SSEDonate & SSEActive & SSELog & SSETierlist

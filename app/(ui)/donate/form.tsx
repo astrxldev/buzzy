@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { startCheckout } from "@/lib/astral-checkout";
 import { sql } from "drizzle-orm";
 import { CircleX, QrCodeIcon, SendIcon } from "lucide-react";
 import z from "zod";
@@ -20,25 +23,20 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { AnimatedTestimonials } from "@/components/ui/animated-testimonials";
 import { getArtifactConfig } from "@/lib/api";
 import { uidRegex } from "@/lib/const";
 import { db } from "@/lib/db";
 import { redis } from "@/lib/db/redis";
-import { donations, endgameSlips, submissions } from "@/lib/db/schema";
+import { donations, submissions } from "@/lib/db/schema";
 import { sse } from "@/lib/db/sse-endpoints";
 import {
   type DonationSound,
   prepareDonationSound,
   storeDonationSound,
 } from "@/lib/donation-sound";
-import { checkSlip } from "@/lib/payment";
 import { getPostHogClient } from "@/lib/posthog-server";
 import { adminCheck } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { SlipUpload } from "../rubgram/admin/@modal/manual/client";
-import { DownloadButton } from "../rubgram/client";
-import { DynamicPPQR } from "./ppqr";
 import { DonationAmountInput, DonationSoundField } from "./sound-upload";
 
 const { TMN_DEST_PHONE_NUM, SASTIFY_API_PRIVKEY } = process.env as Record<
@@ -70,7 +68,7 @@ const Schema = z
     amount: z.coerce
       .number("จำนวนต้องเป็นตัวเลข")
       .min(10, "โดเนทขั้นต่ำ 10 บาท")
-      .max(100000, "โดเนทได้ไม่เกิน 1 แสนบาท"),
+      .max(99999.99, "โดเนทได้ไม่เกิน 99,999.99 บาท"),
     image: z.file().optional(),
     sound: z.file().optional(),
   })
@@ -84,7 +82,6 @@ const Schema = z
         }),
         z.object({
           type: z.literal("pp"),
-          slip: z.file("อัพโหลดสลิปโอนเงินด้วย"),
         }),
         z.object({
           type: z.literal("manual"),
@@ -116,6 +113,7 @@ export default async function DonationForm({
 }) {
   if (manual && !(await adminCheck())) throw new Error("Unauthorized");
   //#region Server Data Load
+  const checkoutId = crypto.randomUUID();
   const artifactConfig = await getArtifactConfig();
   //#region Submit Handler
   async function submit(data: FormData): Promise<FormSubmitResult> {
@@ -159,50 +157,44 @@ export default async function DonationForm({
     const sendAlert =
       $.amount >= 10 && ($.type !== "manual" || $.sendAlert === "true");
 
+    if ($.type === "pp") {
+      if (!(await getArtifactConfig()).donatePromptpay)
+        return { error: "ขณะนี้พร้อมเพย์ใช้ไม่ได้ชั่วคราว" };
+      if (Number($.amount.toFixed(2)) !== $.amount)
+        return { error: { where: "amount", what: "ระบุทศนิยมไม่เกิน 2 ตำแหน่ง" } };
+      const image = $.image
+        ? await new Bun.Image(await $.image.arrayBuffer())
+            .resize(512, 512)
+            .webp()
+            .toBuffer()
+        : null;
+      const sound = await storeDonationSound(redis, preparedSound);
+      const checkout = await startCheckout({
+        id: checkoutId,
+        kind: "donation",
+        target: checkoutId,
+        amount: $.amount,
+        deadline: new Date(Date.now() + 1200000),
+        donation: {
+          name: $.name,
+          message: $.message,
+          uid: uid ?? null,
+          image: image?.toString("base64") ?? null,
+          sound,
+        },
+      });
+      if (!checkout) return { error: "ไม่สามารถสร้างรายการชำระเงินได้" };
+      (await cookies()).set("pay-" + checkoutId, donationToken(checkoutId), {
+        secure: process.env.NODE_ENV === "production",
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 3600,
+      });
+      redirect("/donate/pay/" + checkoutId);
+    }
     const result = await db.transaction(async (tx) => {
-      if ($.type === "pp") {
-        const arrayBuffer = await $.slip.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
-        const processed = await checkSlip(buffer, $.slip.type, $.amount);
-        if (!processed.success) {
-          ph.capture({
-            distinctId,
-            event: "donation_slip_check_failed",
-            properties: {
-              amount: $.amount,
-              code: processed.code,
-              message: processed.message,
-            },
-          });
-          return {
-            error: {
-              where: "slip",
-              what: `${processed.code}: ${processed.message}`,
-            },
-          };
-        }
-        const [check] = await tx
-          .insert(endgameSlips)
-          .values({
-            slip: buffer,
-            amount: $.amount.toString(),
-            data: processed,
-            ref: processed.data.transRef,
-          })
-          .returning({ id: endgameSlips.id })
-          .catch((e) => {
-            console.log(e);
-            return [{ id: "conflict" }];
-          });
-        if (check.id === "conflict") {
-          ph.capture({
-            distinctId,
-            event: "donation_slip_conflict",
-            properties: { amount: $.amount },
-          });
-          return { error: { where: "slip", what: "สลิปนี้ถูกใช้ไปแล้ว" } };
-        }
-      } else if ($.type === "tmn") {
+      if ($.type === "tmn") {
         const res: SastifyApiResponse = await fetch(
           "https://api.sastify.xyz/v1/gateway/tmn",
           {
@@ -328,12 +320,14 @@ export default async function DonationForm({
           <FormInput name="name" label="ชื่อ" subLabel="ไม่จำเป็น">
             <Input placeholder="Anonymous" />
           </FormInput>
-          <FormInput
-            name="amount"
-            label="จำนวนโดเนท"
-            subLabel="ขั้นต่ำ 10 บาท"
-          >
-            <DonationAmountInput type="number" min={10} step="any" inputMode="decimal" placeholder="ขั้นต่ำ 10 บาท" />
+          <FormInput name="amount" label="จำนวนโดเนท" subLabel="ขั้นต่ำ 10 บาท">
+            <DonationAmountInput
+              type="number"
+              min={10}
+              step="any"
+              inputMode="decimal"
+              placeholder="ขั้นต่ำ 10 บาท"
+            />
           </FormInput>
         </div>
       </section>
@@ -398,82 +392,9 @@ export default async function DonationForm({
             )}
           </FormChoice>
           <FormChoice value="pp">
-            {artifactConfig.donatePromptpay ? (
-              <div className="grid min-w-0 items-stretch gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(14rem,0.8fr)]">
-                <div className="flex h-full min-w-0 flex-col gap-6">
-                  <div className="grid min-w-0 items-center gap-6">
-                  <div
-                    className={
-                      manual
-                        ? "flex w-full gap-2 pb-2"
-                        : "flex w-fit min-w-0 max-w-full items-center justify-center justify-self-center gap-4 rounded-xl border bg-card/50 p-6 sm:gap-6 sm:p-8"
-                    }
-                  >
-                    <DynamicPPQR />
-                    <div
-                      className={
-                        manual
-                          ? "relative flex shrink-0 flex-col"
-                          : "relative flex min-w-0 flex-col gap-1"
-                      }
-                    >
-                      <span className="text-sm font-bold">บัญชีรับโดเนท</span>
-                      <span className="text-sm text-muted-foreground">
-                        ผู้รับ: นาย พัชรพล พลพันธุ์
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        บัญชี: xxx-x-x8666-x
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        เลขที่อ้างอิง: 004999056945438
-                      </span>
-                      <DownloadButton />
-                    </div>
-                  </div>
-                  </div>
-                  <div className="min-w-0 rounded-xl border bg-card/50 p-4">
-                    <h3 className="mb-3 text-sm font-semibold">
-                      โอนและส่งสลิปยังไง?
-                    </h3>
-                    <AnimatedTestimonials
-                      autoplay
-                      compact
-                      testimonials={[
-                        {
-                          name: "1. เตรียมยอดและ QR",
-                          designation: "เริ่มจากเลือกจำนวนโดเนท",
-                          quote:
-                            "ใส่จำนวนเงินในฟอร์ม แล้วดาวน์โหลด QR Code เพื่อใช้สแกนจ่ายผ่านแอปธนาคาร",
-                          src: "/donate_tutorial/input.webp",
-                        },
-                        {
-                          name: "2. โอนผ่านธนาคาร",
-                          designation: "เช็กข้อมูลก่อนยืนยัน",
-                          quote:
-                            "เปิดแอปธนาคาร เลือกสแกน QR จากรูป ตรวจชื่อผู้รับและยอดเงินให้ถูกต้องก่อนโอน",
-                          src: "/donate_tutorial/pay.webp",
-                        },
-                        {
-                          name: "3. แนบสลิป",
-                          designation: "ยืนยันโดเนทให้เรียบร้อย",
-                          quote:
-                            "บันทึกสลิปหลังโอน กลับมาแนบในช่องอัพโหลด แล้วกดปุ่มโดเนทเพื่อส่งรายการ",
-                          src: "/donate_tutorial/upload.webp",
-                        },
-                      ]}
-                    />
-                  </div>
-                </div>
-                <FormInput name="slip" label="แนบสลิป" className="min-w-0">
-                  <SlipUpload variant="dropzone" className="flex-1" />
-                </FormInput>
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <CircleX className="text-red-500" />{" "}
-                ขณะนี้การโอนเงินด้วยพร้อมเพย์ใช้ไม่ได้ชั่วคราว
-              </div>
-            )}
+            {artifactConfig.donatePromptpay
+              ? "กดโดเนทเพื่อสร้าง QR แล้วโอนตามยอดที่แสดง ระบบจะยืนยันอัตโนมัติ"
+              : "ขณะนี้พร้อมเพย์ใช้ไม่ได้ชั่วคราว"}{" "}
           </FormChoice>
         </FormTab>
       )}
@@ -506,3 +427,5 @@ export default async function DonationForm({
     </FormProvider>
   );
 }
+
+import { donationToken } from "@/lib/astral-pay";
