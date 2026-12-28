@@ -63,6 +63,7 @@ import {
   WelcomeScreening,
 } from "./client";
 import { EndgameFormWrapper } from "./form";
+import { PromptPayAgreement } from "@/components/promptpay-agreement";
 import { RulesDialog } from "./rules";
 
 export const metadata: Metadata = {
@@ -246,6 +247,7 @@ export default async function EndgamePage({
                       !q.paid && (
                         <AstralPayment
                           initial={checkout}
+                          cancelHref="/rubgram?new"
                           price={q.price}
                           start={startRubgramPayment.bind(null, q.id)}
                         />
@@ -300,6 +302,7 @@ export default async function EndgamePage({
                       <PriceEstimation />
                     </div>
                   )}
+                  {!q && <PromptPayAgreement />}
                   <div className="flex flex-wrap items-center gap-3 border-t pt-6 justify-between">
                     <div className="flex flex-wrap items-center gap-2">
                       {q && (

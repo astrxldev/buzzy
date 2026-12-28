@@ -33,16 +33,16 @@ export default async function DonationPayment({
           </p>
         </div>
       </header>
-      <AstralPayment initial={checkout} />
-      <Link
-        href="/donate"
-        className="mt-5 flex min-h-11 items-center justify-center gap-2 text-sm font-medium hover:underline"
-      >
-        <ArrowLeft size={16} />
-        {["cancelled", "failed", "expired"].includes(checkout.state)
-          ? "กลับไปสร้างรายการใหม่"
-          : "กลับหน้าโดเนท"}
-      </Link>
+      <AstralPayment initial={checkout} cancelHref="/donate" />
+      {["cancelled", "failed", "expired"].includes(checkout.state) && (
+        <Link
+          href="/donate"
+          className="mt-5 flex min-h-11 items-center justify-center gap-2 text-sm font-medium hover:underline"
+        >
+          <ArrowLeft size={16} />
+          กลับไปสร้างรายการใหม่
+        </Link>
+      )}
     </main>
   );
 }

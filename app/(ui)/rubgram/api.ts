@@ -229,6 +229,8 @@ export async function getUserSubmissions(uid: string) {
 
 async function selectSubmission(queue: { id: string; queue: number }) {
   (await cookies()).set("rsid", queue.id, { path: "/" });
+  // Keep the queue accessible for a manual retry if QR creation fails.
+  await startRubgramPayment(queue.id).catch(() => null);
   return queue;
 }
 

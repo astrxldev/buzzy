@@ -1,10 +1,10 @@
 "use client";
 
+import NextImage from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Clock3,
-  Download,
   QrCode,
   CheckCircle2,
   TriangleAlert,
@@ -17,10 +17,12 @@ import { Button } from "./ui/button";
 type Checkout = Awaited<ReturnType<typeof checkoutStatus>>;
 export function AstralPayment({
   initial = null,
+  cancelHref,
   start,
   price,
 }: {
   initial?: Checkout;
+  cancelHref?: string;
   start?: () => Promise<Checkout>;
   price?: number;
 }) {
@@ -29,7 +31,6 @@ export function AstralPayment({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);
-  const qr = useRef<HTMLDivElement>(null);
   const id = checkout?.id;
   const state = checkout?.state;
   useEffect(() => {
@@ -78,36 +79,6 @@ export function AstralPayment({
       setBusy(false);
     }
   }
-  async function downloadQr() {
-    const svg = qr.current?.querySelector("svg");
-    if (!svg) return;
-    const source = URL.createObjectURL(
-      new Blob([new XMLSerializer().serializeToString(svg)], {
-        type: "image/svg+xml",
-      }),
-    );
-    try {
-      const image = new Image();
-      image.src = source;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 512;
-      const context = canvas.getContext("2d");
-      if (!context) return;
-      context.fillStyle = "#fff";
-      context.fillRect(0, 0, 512, 512);
-      context.drawImage(image, 48, 48, 416, 416);
-      const link = document.createElement("a");
-      link.download = "promptpay.png";
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-    } catch {
-      setError("ไม่สามารถดาวน์โหลด QR ได้");
-    } finally {
-      URL.revokeObjectURL(source);
-    }
-  }
-
   const seconds =
     checkout && now
       ? Math.max(0, Math.ceil((Date.parse(checkout.expires) - now) / 1000))
@@ -127,9 +98,14 @@ export function AstralPayment({
       {checkout?.state === "open" && !expired && checkout.qr ? (
         <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
           <div className="flex items-center justify-between bg-[#113762] px-5 py-3 text-white">
-            <strong className="text-lg">
-              Prompt<span className="text-[#83e5ff]">Pay</span>
-            </strong>
+            <NextImage
+              src="/logos/promptpay.webp"
+              alt="PromptPay"
+              width={108}
+              height={36}
+              unoptimized
+              className="box-content rounded bg-white p-1"
+            />
             <span className="flex items-center gap-2 tabular-nums" role="timer">
               <Clock3 size={16} />
               {now
@@ -147,7 +123,6 @@ export function AstralPayment({
               </p>
             </div>
             <div
-              ref={qr}
               className="w-full max-w-[272px] rounded-xl border bg-white p-6"
             >
               <QRCode
@@ -156,6 +131,9 @@ export function AstralPayment({
                 style={{ width: "100%", height: "auto" }}
               />
             </div>
+            <p className="text-sm">
+              ชื่อผู้รับ <strong>นาย พัชรพล พลพันธุ์</strong>
+            </p>
             <p className="text-sm leading-relaxed">
               สแกนแล้วโอนให้ตรงยอดรวมสตางค์
               <br />
@@ -164,14 +142,6 @@ export function AstralPayment({
               </span>
             </p>
             <Button
-              className="h-11 w-full"
-              type="button"
-              onClick={() => void downloadQr()}
-            >
-              <Download />
-              บันทึก QR ลงเครื่อง
-            </Button>
-            <Button
               type="button"
               variant="ghost"
               className="w-full text-muted-foreground"
@@ -179,6 +149,10 @@ export function AstralPayment({
               onClick={() =>
                 void run(async () => {
                   if (!(await cancelPayment(checkout.id))) throw Error();
+                  if (cancelHref) {
+                    router.replace(cancelHref);
+                    return { ...checkout, state: "cancelled", qr: null };
+                  }
                   return checkoutStatus(checkout.id);
                 })
               }

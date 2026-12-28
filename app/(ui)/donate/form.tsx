@@ -20,6 +20,7 @@ import { type FormSubmitResult, formParse } from "@/components/form-submit";
 import Image from "@/components/image";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PromptPayAgreement } from "@/components/promptpay-agreement";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -393,8 +394,13 @@ export default async function DonationForm({
           </FormChoice>
           <FormChoice value="pp">
             {artifactConfig.donatePromptpay
-              ? "กดโดเนทเพื่อสร้าง QR แล้วโอนตามยอดที่แสดง ระบบจะยืนยันอัตโนมัติ"
-              : "ขณะนี้พร้อมเพย์ใช้ไม่ได้ชั่วคราว"}{" "}
+              ? "หลังจากกดดำเนินการต่อจะพาไปหน้า QR ให้นำมือถือสแกนแล้วโอนผ่าน QR นั้นได้เลย"
+              : "ขณะนี้พร้อมเพย์ใช้ไม่ได้ชั่วคราว"}
+            {artifactConfig.donatePromptpay && (
+              <div className="mt-3">
+                <PromptPayAgreement />
+              </div>
+            )}
           </FormChoice>
         </FormTab>
       )}
@@ -415,12 +421,12 @@ export default async function DonationForm({
             loading={
               <>
                 <Spinner />
-                กำลังโดเนท
+                กำลังดำเนินการ
               </>
             }
           >
             <SendIcon />
-            โดเนท
+            ดำเนินการต่อ
           </FormAction>
         </Button>
       </div>
